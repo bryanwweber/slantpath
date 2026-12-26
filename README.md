@@ -4,7 +4,7 @@ Slantpath focuses on radio-wave propagation and atmospheric attenuation along Ea
 
 The [ITU-R catalog](itu-r/CATALOG.md) lists the available PDFs, model inputs, verification files and known differences between model revisions and validation examples.
 
-See the [architecture](ARCHITECTURE.md) for the planned Python API, NumPy broadcasting behavior, and Zig numerical kernels.
+See the [architecture principles](ARCHITECTURE.md) for the design and the [implementation checklist](TODO.md) for planned work.
 
 ## Python development
 
