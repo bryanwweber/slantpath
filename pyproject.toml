@@ -5,6 +5,7 @@ description = "Radio-wave propagation and atmospheric attenuation along Earth–
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["numpy>=2.0"]
 
 [dependency-groups]
@@ -22,6 +23,13 @@ dev = [
 [build-system]
 requires = ["meson-python>=0.18", "numpy>=2.0", "ziglang==0.15.2"]
 build-backend = "mesonpy"
+
+[tool.cibuildwheel]
+archs = ["native"]
+build = "cp31{1,2,3,4,5}-*"
+skip = "*-musllinux_*"
+test-requires = ["pytest>=9.2.0"]
+test-command = "python -m pytest {project}/tests"
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-config --strict-markers"

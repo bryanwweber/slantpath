@@ -6,6 +6,7 @@ numpy_include = run_command(
 ).stdout().strip()
 cc = meson.get_compiler('c')
 windows = host_machine.system() == 'windows'
+target = windows ? ['-Dtarget=' + host_machine.cpu_family() + '-windows-msvc'] : []
 zig = find_program('python-zig')
 # Wheels must work on CPUs other than the build host.
 core = custom_target(
@@ -15,7 +16,7 @@ core = custom_target(
   output: windows ? 'slantpath.lib' : 'libslantpath.a',
   command: [
     zig, 'build', '--build-file', '@INPUT@', '-Doptimize=ReleaseFast',
-    '-Dcpu=baseline', '--prefix', meson.current_build_dir(), '--prefix-lib-dir', '.',
+    target, '-Dcpu=baseline', '--prefix', meson.current_build_dir(), '--prefix-lib-dir', '.',
   ],
 )
 py.extension_module(

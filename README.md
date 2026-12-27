@@ -46,7 +46,7 @@ uv run --locked ty check
 uv run --locked tombi lint
 uv run --locked tombi format --check
 uv run --locked rumdl check .
-uv build
+uv build --no-config
 ```
 
 Run `uv run --locked python tests/p838_reference.py` to compare timings and
@@ -61,11 +61,14 @@ The Python package lives in `src/slantpath/`. The wheel and source archive in
 library into a private NumPy extension. uv installs Zig 0.15.2 as
 `python-zig` for development and source builds. With that version on your
 PATH, `zig build test` also runs the numerical tests independently of Python.
-Installing a prebuilt wheel requires no compiler.
+The editable install uses the development environment so Meson can rebuild
+on import. `uv build --no-config` skips that local setting to verify isolated
+builds. Installing a prebuilt wheel requires no compiler.
 
-CI uses Python 3.15 and the latest uv. The build workflow creates a wheel and
-source distribution on every branch push, pull requests targeting `main`, and
-version tags.
+CI runs quality checks on Python 3.15 with the latest uv. For branch pushes,
+pull requests targeting `main` and version tags, cibuildwheel builds from the
+source archive and runs pytest against installed wheels for CPython 3.11–3.15
+on Linux (manylinux x86-64), macOS (arm64) and Windows (x86-64).
 
 ## Releases
 
@@ -78,5 +81,5 @@ GitHub environment settings.
 Update the project version with `uv version` (for example,
 `uv version --bump patch`), commit the version and lockfile changes, then push a
 matching tag such as `v0.1.0` or `0.1.0`. The tag must match the package version.
-GitHub Actions publishes both distributions to public PyPI using Trusted Publishing
+GitHub Actions publishes the distributions to public PyPI using Trusted Publishing
 after the build, quality checks, pytest, and zizmor pass.
