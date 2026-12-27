@@ -46,8 +46,11 @@ to guide SIMD optimization while preserving behavior across array layouts.
 Keep the ITU-R reference collection separate from the installable package.
 Users should be able to install a supported wheel without a native toolchain.
 
-Build one `cp311-abi3` wheel per platform for GIL-enabled CPython. Target
-the 3.11 limited API so cibuildwheel can reuse the same binary and test it
+Require Python 3.12 or later so all supported interpreters can use NumPy
+2.5 and share the same NumPy C API for both stable ABI targets.
+
+Build one `cp312-abi3` wheel per platform for GIL-enabled CPython. Target
+the 3.12 limited API so cibuildwheel can reuse the same binary and test it
 on every supported minor version. Keep version-specific builds for development.
 
 Build a dual `abi3.abi3t` wheel with free-threaded CPython 3.15 so the

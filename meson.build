@@ -25,7 +25,7 @@ core = custom_target(
 free_threaded = '@0@'.format(py.get_variable('Py_GIL_DISABLED', '0')) == '1'
 py.extension_module(
   '_core', 'src/bindings/core.c',
-  limited_api: free_threaded ? '3.15' : '3.11',
+  limited_api: free_threaded ? '3.15' : '3.12',
   c_args: ['-I' + numpy_include],
   link_with: core,
   dependencies: cc.find_library('m', required: false),

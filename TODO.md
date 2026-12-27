@@ -73,13 +73,13 @@ assert gamma.shape == (2, 3)  # dB/km
   `export-ignore` in `.gitattributes`. Inspect the source archive and wheel.
 - [x] Rebuild from the source archive and test the installed wheel outside
   the checkout to detect missing sources or build dependencies. Verified on Linux
-  x86-64 with CPython 3.11 and 3.15.
+  x86-64 with CPython 3.12 and 3.15.
 - [x] Run the test suite and a clean installation check in CI on every
-  supported CPython version (3.11–3.15).
+  supported CPython version (3.12–3.15).
 - [x] Build and test platform-specific wheels in CI with cibuildwheel.
   Retain the tag/version check and isolated PyPI Trusted Publishing job.
-- [x] Build and audit a `cp311-abi3` wheel per platform and test the same
-  binary on GIL-enabled CPython 3.11 through 3.15.
+- [x] Build and audit a `cp312-abi3` wheel per platform and test the same
+  binary on GIL-enabled CPython 3.12 through 3.15.
 - [x] Build and audit a CPython 3.15 `abi3.abi3t` wheel. Verify import on
   both interpreter variants and run pytest with the GIL disabled.
 

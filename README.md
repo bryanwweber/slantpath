@@ -42,7 +42,8 @@ See the [architecture principles](ARCHITECTURE.md) for the design and the
 
 ## Python development
 
-Use [uv](https://docs.astral.sh/uv/) with Python 3.11 or later. From the
+Slantpath requires Python 3.12 or later and NumPy 2.5 or later.
+Use [uv](https://docs.astral.sh/uv/) for development. From the
 repository root with a C compiler and Python development headers available, run
 
 ```sh
@@ -80,7 +81,7 @@ If an earlier sync used temporary tools, repeat the command with
 Installing a prebuilt wheel requires no compiler.
 
 CI runs the Zig tests, pytest, and a clean installation check on every supported
-CPython version (3.11–3.15), including free-threaded 3.15.
+CPython version (3.12–3.15), including free-threaded 3.15.
 Quality checks run on Python 3.15 with the latest uv.
 For branch pushes, pull requests targeting `main`, and version tags, cibuildwheel
 builds from the source archive and runs pytest against installed wheels for
@@ -88,16 +89,15 @@ those same versions on Linux (manylinux x86-64), macOS (arm64), and Windows (x86
 
 ### Stable ABI wheels
 
-For GIL-enabled CPython, cibuildwheel builds one `cp311-abi3` wheel per
-platform and tests it on Python 3.11 through 3.15. Build with the oldest
+For GIL-enabled CPython, cibuildwheel builds one `cp312-abi3` wheel per
+platform and tests it on Python 3.12 through 3.15. Build with the oldest
 supported interpreter to set the wheel's minimum Python version.
 
 ```sh
-uv build --wheel --python 3.11 -Csetup-args=-Dpython.allow_limited_api=true
+uv build --wheel --python 3.12 -Csetup-args=-Dpython.allow_limited_api=true
 ```
 
-CPython 3.15 and later require NumPy 2.5 or newer for Slantpath. To build the
-dual `abi3.abi3t` wheel locally, run
+To build the dual `abi3.abi3t` wheel locally, run
 
 ```sh
 uv build --wheel --python 3.15t -Csetup-args=-Dpython.allow_limited_api=true

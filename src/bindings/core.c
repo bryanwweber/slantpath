@@ -1,9 +1,7 @@
 #define PY_SSIZE_T_CLEAN
-#define NPY_NO_DEPRECATED_API NPY_2_0_API_VERSION
-#include <Python.h>
-#ifdef Py_TARGET_ABI3T
+#define NPY_NO_DEPRECATED_API NPY_2_5_API_VERSION
 #define NPY_TARGET_VERSION NPY_2_5_API_VERSION
-#endif
+#include <Python.h>
 #include <numpy/arrayobject.h>
 #include <numpy/ufuncobject.h>
 

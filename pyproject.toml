@@ -3,13 +3,10 @@ name = "slantpath"
 version = "0.1.0"
 description = "Radio-wave propagation and atmospheric attenuation along Earth–satellite paths."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = [
-  "numpy>=2.0; python_version < '3.15'",
-  "numpy>=2.5; python_version >= '3.15'",
-]
+dependencies = ["numpy>=2.5"]
 
 [dependency-groups]
 dev = [
@@ -28,15 +25,14 @@ dev = [
 requires = [
   "meson>=1.13",
   "meson-python>=0.22.1",
-  "numpy>=2.0; python_version < '3.15'",
-  "numpy>=2.5; python_version >= '3.15'",
+  "numpy>=2.5",
   "ziglang==0.16.0",
 ]
 build-backend = "mesonpy"
 
 [tool.cibuildwheel]
 archs = ["native"]
-build = "cp31{1,2,3,4,5,5t}-*"
+build = "cp31{2,3,4,5,5t}-*"
 skip = "*-musllinux_*"
 config-settings = { setup-args = "-Dpython.allow_limited_api=true" }
 test-requires = ["pytest>=9.2.0"]
