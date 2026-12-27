@@ -74,10 +74,13 @@ assert gamma.shape == (2, 3)  # dB/km
 - [x] Rebuild from the source archive and test the installed wheel outside
   the checkout to detect missing sources or build dependencies. Verified on Linux
   x86-64 with CPython 3.12 and 3.15.
-- [x] Run the test suite and a clean installation check in CI on every
-  supported CPython version (3.12–3.15).
-- [x] Build and test platform-specific wheels in CI with cibuildwheel.
-  Retain the tag/version check and isolated PyPI Trusted Publishing job.
+- [x] Run native PR checks on Linux x86-64 and ARM64, macOS ARM64, and Windows
+  x86-64. Run Zig tests once per platform and cancel superseded PR runs.
+- [x] On `main`, test clean Linux x86-64 installs on CPython 3.12 through 3.15
+  and free-threaded 3.15. Restrict persistent uv caching to development CI.
+- [x] Build and test wheels with cibuildwheel's uv frontend on `main`, manual
+  runs, and version tags. Keep CI and zizmor independent of publishing and
+  retain the tag/version check and isolated PyPI Trusted Publishing job.
 - [x] Build and audit a `cp312-abi3` wheel per platform and test the same
   binary on GIL-enabled CPython 3.12 through 3.15.
 - [x] Build and audit a CPython 3.15 `abi3.abi3t` wheel. Verify import on

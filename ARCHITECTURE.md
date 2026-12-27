@@ -59,5 +59,23 @@ the PEP 793 export hook, and NumPy's 2.5 C API for this target. The numerical
 loop has no shared mutable state and never calls Python, so importing the
 extension can leave the GIL disabled.
 
+## Continuous integration and releases
+
+Compile and test the extension on native runners for Linux x86-64 and ARM64,
+macOS ARM64, and Windows x86-64. Pull requests cover the minimum Python and
+free-threaded Python on Linux x86-64 and the latest supported GIL-enabled
+Python on the other platforms. Run the independent Zig tests once per platform
+because they do not depend on Python.
+
+Keep wheel packaging out of the pull request path to shorten feedback time.
+Validate all supported Python versions on `main` and build wheels from a single
+source archive on `main`, manual runs, and version tags. Only development CI
+uses the persistent uv cache so release artifacts are isolated from earlier runs.
+
+Tag a commit that passed CI, zizmor, and packaging on `main`. A tag identifies
+the same source, so the release workflow relies on that prior validation and
+rebuilds, audits, and tests the distributions it will publish. Only a version
+tag push can publish to PyPI.
+
 See [TODO.md](TODO.md) for implementation tasks and the [README](README.md)
 for current development commands.

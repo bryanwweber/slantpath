@@ -84,12 +84,28 @@ If an earlier sync used temporary tools, repeat the command with
 `uv sync --locked --no-dev --no-editable` use isolated build environments.
 Installing a prebuilt wheel requires no compiler.
 
-CI runs the Zig tests, pytest, and a clean installation check on every supported
-CPython version (3.12–3.15), including free-threaded 3.15.
-Quality checks run on Python 3.15 with the latest uv.
-For pushes to `main`, pull requests targeting `main`, and version tags, cibuildwheel
-builds from the source archive and runs pytest against installed wheels for
-those same versions on Linux (manylinux x86-64), macOS (arm64), and Windows (x86-64).
+### Continuous integration
+
+Pull requests and pushes to `main` run quality checks on Python 3.15, audit
+the workflows with zizmor, and compile and test the extension on native runners.
+
+| Platform | Pull requests | Pushes to `main` |
+| --- | --- | --- |
+| Linux x86-64 | 3.12, 3.15t | 3.12, 3.13, 3.14, 3.15, 3.15t |
+| Linux ARM64 | 3.15 | 3.15 |
+| macOS ARM64 | 3.15 | 3.15 |
+| Windows x86-64 | 3.15 | 3.15 |
+
+Each platform runs the Zig tests once. Every Python job runs pytest, including
+numerical validation. Linux x86-64 also checks a clean install without
+development dependencies for each listed interpreter. The `t` suffix denotes
+free-threaded CPython.
+
+Pushes to `main` and version tags also build a source archive and test installed
+wheels on all four platforms, using manylinux on Linux. To check packaging on
+a branch, select **Build and publish** in GitHub Actions and choose **Run
+workflow**. Manual runs never publish. Packaging uses cibuildwheel with the uv
+frontend and does not restore or save a persistent dependency cache.
 
 ### Stable ABI wheels
 
@@ -120,7 +136,9 @@ Before the first release, register a
 GitHub environment settings.
 
 Update the project version with `uv version` (for example,
-`uv version --bump patch`), commit the version and lockfile changes, then push a
-matching tag such as `v0.1.0` or `0.1.0`. The tag must match the package version.
-GitHub Actions publishes the distributions to public PyPI using Trusted Publishing
-after the build, quality checks, pytest, and zizmor pass.
+`uv version --bump patch`) and commit the version and lockfile changes. Once
+the change lands on `main`, verify that **CI**, **zizmor**, and **Build and
+publish** passed for that exact commit. Push a matching tag such as `v0.1.0`
+or `0.1.0` on that commit. The tag workflow does not rerun CI or zizmor.
+It checks the version, rebuilds the distributions, and publishes to public PyPI
+using Trusted Publishing after all wheel tests and ABI audits pass.
