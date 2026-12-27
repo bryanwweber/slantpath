@@ -6,9 +6,9 @@ requiring map loading.
 
 ## P.838 numerical core and build
 
-- [ ] Implement the scalar equations in `src/zig/`. Test reference values
+- [x] Implement the scalar equations in `src/zig/`. Test reference values
   and boundary cases independently with `zig build test`.
-- [ ] Use `build.zig` to produce a static library with a C ABI.
+- [x] Use `build.zig` to produce a static library with a C ABI.
 - [ ] Switch from setuptools to meson-python for the first extension. Use a
   Meson custom target to invoke Zig and link the library into the C extension.
   Keep uv for development and packaging.
