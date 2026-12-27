@@ -15,6 +15,8 @@ def main(wheel: Path) -> None:
     (spec,) = json.loads(audit.stdout)["specs"].values()
     (extension,) = spec["wheel"]
     result = extension["result"]
+    # Track https://github.com/pypa/abi3audit/issues/215 and
+    # https://github.com/pypa/abi3audit/pull/233 for removal.
     # abi3audit 0.0.26 flags our own PEP 793 export as an imported Python
     # symbol. Keep checking every other symbol and the minimum ABI version.
     symbols = set(result["non_abi3_symbols"])

@@ -40,7 +40,7 @@ test-command = "python -m pytest {project}/tests"
 
 [[tool.cibuildwheel.overrides]]
 select = "cp315t-*"
-audit-command = "python {project}/tests/audit_abi3t.py {wheel}"
+audit-command = "python {project}/.ci_support/audit_abi3t.py {wheel}"
 
 [tool.meson-python]
 limited-api = true
@@ -63,7 +63,7 @@ reflow = true
 ignore-patterns = ["^data/"]
 
 [tool.ty.src]
-include = ["src", "tests"]
+include = [".ci_support", "benchmarks", "src", "tests"]
 
 [tool.ty.rules]
 possibly-unresolved-reference = "error"

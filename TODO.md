@@ -82,6 +82,10 @@ assert gamma.shape == (2, 3)  # dB/km
   binary on GIL-enabled CPython 3.12 through 3.15.
 - [x] Build and audit a CPython 3.15 `abi3.abi3t` wheel. Verify import on
   both interpreter variants and run pytest with the GIL disabled.
+- [ ] Remove `.ci_support/audit_abi3t.py` and the cibuildwheel audit override
+  once the default strict audit accepts the dual-tagged wheels. Track
+  [abi3audit issue 215](https://github.com/pypa/abi3audit/issues/215) and
+  [PR 233](https://github.com/pypa/abi3audit/pull/233).
 
 ## As more models are added
 
