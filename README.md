@@ -86,7 +86,15 @@ For branch pushes, pull requests targeting `main`, and version tags, cibuildwhee
 builds from the source archive and runs pytest against installed wheels for
 those same versions on Linux (manylinux x86-64), macOS (arm64), and Windows (x86-64).
 
-### Free-threaded Python
+### Stable ABI wheels
+
+For GIL-enabled CPython, cibuildwheel builds one `cp311-abi3` wheel per
+platform and tests it on Python 3.11 through 3.15. Build with the oldest
+supported interpreter to set the wheel's minimum Python version.
+
+```sh
+uv build --wheel --python 3.11 -Csetup-args=-Dpython.allow_limited_api=true
+```
 
 CPython 3.15 and later require NumPy 2.5 or newer for Slantpath. To build the
 dual `abi3.abi3t` wheel locally, run

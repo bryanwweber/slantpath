@@ -20,9 +20,12 @@ core = custom_target(
     target, '-Dcpu=baseline', '--prefix', meson.current_build_dir(), '--prefix-lib-dir', '.',
   ],
 )
+# The free-threaded stable ABI starts at 3.15. GIL-enabled builds can
+# share a single extension across the entire supported Python range.
+free_threaded = '@0@'.format(py.get_variable('Py_GIL_DISABLED', '0')) == '1'
 py.extension_module(
   '_core', 'src/bindings/core.c',
-  limited_api: '3.15',
+  limited_api: free_threaded ? '3.15' : '3.11',
   c_args: ['-I' + numpy_include],
   link_with: core,
   dependencies: cc.find_library('m', required: false),

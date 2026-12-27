@@ -76,7 +76,9 @@ jobs:
           path: dist/
       - name: Build from the release archive and test installed wheels
         shell: bash
-        run: uvx cibuildwheel==4.4.0 dist/*.tar.gz
+        run: |
+          uvx cibuildwheel==4.4.0 dist/*.tar.gz
+          test -f wheelhouse/*-cp311-abi3-*.whl
       - name: Check the abi3t wheel on GIL-enabled CPython
         shell: bash
         run: |

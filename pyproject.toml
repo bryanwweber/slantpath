@@ -38,13 +38,13 @@ build-backend = "mesonpy"
 archs = ["native"]
 build = "cp31{1,2,3,4,5,5t}-*"
 skip = "*-musllinux_*"
+config-settings = { setup-args = "-Dpython.allow_limited_api=true" }
 test-requires = ["pytest>=9.2.0"]
 test-command = "python -m pytest {project}/tests"
 
 [[tool.cibuildwheel.overrides]]
 select = "cp315t-*"
 audit-command = "python {project}/tests/audit_abi3t.py {wheel}"
-config-settings = { setup-args = "-Dpython.allow_limited_api=true" }
 
 [tool.meson-python]
 limited-api = true
