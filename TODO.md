@@ -61,8 +61,9 @@ assert gamma.shape == (2, 3)  # dB/km
 
 - [x] Exclude `itu-r/` from Meson's Git-based source distribution using
   `export-ignore` in `.gitattributes`. Inspect the source archive and wheel.
-- [ ] Rebuild from the source archive and test the installed wheel outside
-  the checkout to detect missing sources or build dependencies.
+- [x] Rebuild from the source archive and test the installed wheel outside
+  the checkout to detect missing sources or build dependencies. Verified on Linux
+  x86-64 with CPython 3.11 and 3.15.
 - [x] Build and test platform-specific wheels in CI with cibuildwheel.
   Retain the tag/version check and isolated PyPI Trusted Publishing job.
 
