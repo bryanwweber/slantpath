@@ -46,6 +46,14 @@ gamma = sp.specific_attenuation(
 assert gamma.shape == (2, 3)  # dB/km
 ```
 
+## Documentation
+
+- [ ] Set up Zensical with an installation guide and an API reference
+  covering units, model limits and return shapes.
+- [ ] Add runnable P.838-3 examples for a single link, pairwise vectors and
+  the frequency-by-rainfall grid above. Show expected results in dB/km and
+  how `bounds_error=False` preserves valid results when one input is invalid.
+
 ## Performance
 
 - [x] Keep a NumPy reference in tests. Compare accuracy and timing for scalar,
