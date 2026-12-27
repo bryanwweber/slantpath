@@ -87,7 +87,7 @@ Installing a prebuilt wheel requires no compiler.
 CI runs the Zig tests, pytest, and a clean installation check on every supported
 CPython version (3.12–3.15), including free-threaded 3.15.
 Quality checks run on Python 3.15 with the latest uv.
-For branch pushes, pull requests targeting `main`, and version tags, cibuildwheel
+For pushes to `main`, pull requests targeting `main`, and version tags, cibuildwheel
 builds from the source archive and runs pytest against installed wheels for
 those same versions on Linux (manylinux x86-64), macOS (arm64), and Windows (x86-64).
 

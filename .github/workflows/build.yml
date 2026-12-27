@@ -3,9 +3,8 @@ name: Build and publish
 on:
   pull_request:
     branches: [main]
-  # Check both the branch commit and the proposed PR merge.
   push:
-    branches: ["**"]
+    branches: [main]
     tags: ["v[0-9]*", "[0-9]*"]
 
 permissions:
