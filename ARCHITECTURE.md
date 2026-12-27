@@ -14,6 +14,11 @@ Expose typed Python functions with named parameters. Document units, defaults,
 model limits, and how invalid inputs are handled. Keep the compiled extension
 private so its implementation can evolve independently of the public API.
 
+Raise `ValueError` by default when any input is nonfinite or outside the
+model's bounds. This keeps invalid links from going unnoticed in a batch.
+Callers can explicitly request partial results with `bounds_error=False`,
+which yields NaN at affected positions. Shape and type errors still raise.
+
 ## Division of responsibilities
 
 | Layer | Responsibility |

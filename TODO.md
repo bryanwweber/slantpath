@@ -25,6 +25,8 @@ requiring map loading.
 - [x] Expose a typed wrapper in `src/slantpath/`. Start with float64 computation
   and output, promoting integers. Return `numpy.float64` for scalar calls and
   an ndarray for positive-dimensional results.
+- [x] Raise `ValueError` for invalid model inputs by default. Test scalar
+  and broadcast results with the explicit `bounds_error=False` option.
 - [x] Use pytest to cover lists, tuples, scalars, empty arrays, singleton axes,
   slices, transposes, reversed views, and scalar versus batch agreement.
   Verify equal-length vectors pair elementwise and incompatible shapes raise

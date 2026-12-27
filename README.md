@@ -20,8 +20,18 @@ assert gamma.shape == (2, 3)
 
 All four arguments are required. Real inputs follow NumPy broadcasting rules.
 Equal-length vectors give pairwise results. Scalars give a NumPy float64 and
-arrays give float64 results with the broadcast shape. Frequencies outside
-1–1000 GHz, negative rainfall rates and nonfinite inputs give NaN elementwise.
+arrays give float64 results with the broadcast shape.
+
+By default, a single invalid input raises `ValueError` for the entire call.
+Frequency must be between 1 and 1000 GHz inclusive, rainfall rate must be
+nonnegative, and all inputs must be finite. Both angles can be signed.
+To keep valid results and get `NaN` at invalid positions, pass
+`bounds_error=False` explicitly.
+
+```python
+gamma = sp.specific_attenuation([20, 1001], 25, 35, 45, bounds_error=False)
+assert np.isfinite(gamma[0]) and np.isnan(gamma[1])
+```
 
 The [ITU-R catalog](itu-r/CATALOG.md) lists the available PDFs, model inputs,
 verification files and known differences between model revisions and validation

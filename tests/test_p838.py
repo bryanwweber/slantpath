@@ -62,6 +62,47 @@ def test_complex_input() -> None:
         sp.specific_attenuation(20, 1 + 2j, 0, 45)
 
 
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("frequency", np.nextafter(1.0, 0.0)),
+        ("frequency", np.nextafter(1000.0, np.inf)),
+        ("rainfall_rate", -0.01),
+        ("rainfall_rate", np.inf),
+        ("elevation", -np.inf),
+        ("polarization", np.nan),
+    ],
+)
+def test_bounds_error(name: str, value: float) -> None:
+    args = [20.0, 0.0, 35.0, -20.0]
+    index = ["frequency", "rainfall_rate", "elevation", "polarization"].index(name)
+    args[index] = value
+    with pytest.raises(ValueError, match=name):
+        sp.specific_attenuation(*args)
+    assert np.isnan(sp.specific_attenuation(*args, bounds_error=False))
+
+
+def test_bounds_flag_does_not_suppress_other_errors() -> None:
+    with pytest.raises(ValueError, match="broadcast"):
+        sp.specific_attenuation([0, 20], [1, 2, 3], 35, 45, bounds_error=False)
+    with pytest.raises(TypeError):
+        sp.specific_attenuation(20, 1j, 35, 45, bounds_error=False)
+
+
+def test_invalid_grid() -> None:
+    frequencies = np.array([[20.0], [1001.0]])
+    with pytest.raises(ValueError, match="frequency"):
+        sp.specific_attenuation(frequencies, [0, 5], 35, 45)
+    gamma = sp.specific_attenuation(frequencies, [0, 5], 35, 45, bounds_error=False)
+    np.testing.assert_allclose(
+        gamma, [[0, reference(20, 5, 35, 45)], [np.nan, np.nan]], rtol=RTOL
+    )
+    with pytest.raises(ValueError, match="rainfall_rate"):
+        sp.specific_attenuation(20, [1, np.nan, 2], 35, 45)
+    with pytest.raises(ValueError, match="frequency"):
+        sp.specific_attenuation(0, [], 35, 45)
+
+
 def test_invalid_positions() -> None:
     with np.errstate(all="raise"):
         gamma = sp.specific_attenuation(
@@ -69,9 +110,10 @@ def test_invalid_positions() -> None:
             [1, 1, 0, -1, np.inf, 1, 1, 0],
             [0, 0, 0, 0, 0, np.inf, 0, 90],
             [0, 0, 0, 0, 0, 0, np.nan, 45],
+            bounds_error=False,
         )
     np.testing.assert_equal(gamma, [np.nan] * 7 + [0])
-    assert np.isnan(sp.specific_attenuation(0, [1, 2], 0, 0)).all()
+    assert np.isnan(sp.specific_attenuation(0, [1, 2], 0, 0, bounds_error=False)).all()
 
 
 def test_mixed_strides() -> None:
@@ -94,7 +136,9 @@ def test_broadcast_link_with_strided_rain() -> None:
     storage = np.empty(rain.size * 2)
     _core.specific_attenuation(30, rain, 23, 10, out=storage[::2])
     np.testing.assert_allclose(storage[::2], reference(30, rain, 23, 10), rtol=RTOL)
-    assert np.isnan(sp.specific_attenuation(30, rain, np.nan, 10)).all()
+    assert np.isnan(
+        sp.specific_attenuation(30, rain, np.nan, 10, bounds_error=False)
+    ).all()
 
 
 def test_large_batch() -> None:
