@@ -6,11 +6,15 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["numpy>=2.0"]
+dependencies = [
+  "numpy>=2.0; python_version < '3.15'",
+  "numpy>=2.5; python_version >= '3.15'",
+]
 
 [dependency-groups]
 dev = [
-  "meson-python>=0.18",
+  "meson>=1.13",
+  "meson-python>=0.22.1",
   "ninja",
   "pytest>=9.2.0",
   "ruff>=0.17.8",
@@ -21,15 +25,29 @@ dev = [
 ]
 
 [build-system]
-requires = ["meson-python>=0.18", "numpy>=2.0", "ziglang==0.16.0"]
+requires = [
+  "meson>=1.13",
+  "meson-python>=0.22.1",
+  "numpy>=2.0; python_version < '3.15'",
+  "numpy>=2.5; python_version >= '3.15'",
+  "ziglang==0.16.0",
+]
 build-backend = "mesonpy"
 
 [tool.cibuildwheel]
 archs = ["native"]
-build = "cp31{1,2,3,4,5}-*"
+build = "cp31{1,2,3,4,5,5t}-*"
 skip = "*-musllinux_*"
 test-requires = ["pytest>=9.2.0"]
 test-command = "python -m pytest {project}/tests"
+
+[[tool.cibuildwheel.overrides]]
+select = "cp315t-*"
+audit-command = "python {project}/tests/audit_abi3t.py {wheel}"
+config-settings = { setup-args = "-Dpython.allow_limited_api=true" }
+
+[tool.meson-python]
+limited-api = true
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-config --strict-markers"

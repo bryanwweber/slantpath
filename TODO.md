@@ -70,6 +70,8 @@ assert gamma.shape == (2, 3)  # dB/km
   supported CPython version (3.11–3.15).
 - [x] Build and test platform-specific wheels in CI with cibuildwheel.
   Retain the tag/version check and isolated PyPI Trusted Publishing job.
+- [x] Build and audit a CPython 3.15 `abi3.abi3t` wheel. Verify import on
+  both interpreter variants and run pytest with the GIL disabled.
 
 ## As more models are added
 

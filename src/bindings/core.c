@@ -1,6 +1,9 @@
 #define PY_SSIZE_T_CLEAN
 #define NPY_NO_DEPRECATED_API NPY_2_0_API_VERSION
 #include <Python.h>
+#ifdef Py_TARGET_ABI3T
+#define NPY_TARGET_VERSION NPY_2_5_API_VERSION
+#endif
 #include <numpy/arrayobject.h>
 #include <numpy/ufuncobject.h>
 
@@ -36,7 +39,26 @@ static int core_exec(PyObject *module)
     return result;
 }
 
+#ifdef Py_TARGET_ABI3T
+PyABIInfo_VAR(abi_info);
+
+PyMODEXPORT_FUNC PyModExport__core(void)
+{
+    static PySlot slots[] = {
+        PySlot_STATIC_DATA(Py_mod_abi, &abi_info),
+        PySlot_STATIC_DATA(Py_mod_name, "slantpath._core"),
+        PySlot_FUNC(Py_mod_exec, core_exec),
+        PySlot_DATA(Py_mod_gil, Py_MOD_GIL_NOT_USED),
+        PySlot_DATA(Py_mod_multiple_interpreters, Py_MOD_MULTIPLE_INTERPRETERS_NOT_SUPPORTED),
+        PySlot_END
+    };
+    return slots;
+}
+#else
 static PyModuleDef_Slot slots[] = {
+#ifdef Py_GIL_DISABLED
+    {Py_mod_gil, Py_MOD_GIL_NOT_USED},
+#endif
     {Py_mod_exec, core_exec},
     {0, NULL}
 };
@@ -51,3 +73,4 @@ PyMODINIT_FUNC PyInit__core(void)
 {
     return PyModuleDef_Init(&core);
 }
+#endif

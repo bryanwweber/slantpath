@@ -80,10 +80,24 @@ If an earlier sync used temporary tools, repeat the command with
 Installing a prebuilt wheel requires no compiler.
 
 CI runs the Zig tests, pytest and a clean installation check on every supported
-CPython version (3.11–3.15). Quality checks run on Python 3.15 with the latest uv.
+CPython version (3.11–3.15), including free-threaded 3.15.
+Quality checks run on Python 3.15 with the latest uv.
 For branch pushes, pull requests targeting `main` and version tags, cibuildwheel
 builds from the source archive and runs pytest against installed wheels for
 those same versions on Linux (manylinux x86-64), macOS (arm64) and Windows (x86-64).
+
+### Free-threaded Python
+
+CPython 3.15 and later require NumPy 2.5 or newer for Slantpath. To build the
+dual `abi3.abi3t` wheel locally, run
+
+```sh
+uv build --wheel --python 3.15t -Csetup-args=-Dpython.allow_limited_api=true
+```
+
+CI runs pytest on the free-threaded interpreter and checks that the same
+wheel loads on GIL-enabled Python 3.15. The audit allows one symbol
+misidentified by abi3audit 0.0.26, the module's own `PyModExport__core` hook.
 
 ## Releases
 

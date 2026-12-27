@@ -46,5 +46,12 @@ to guide SIMD optimization while preserving behavior across array layouts.
 Keep the ITU-R reference collection separate from the installable package.
 Users should be able to install a supported wheel without a native toolchain.
 
+Build a dual `abi3.abi3t` wheel with free-threaded CPython 3.15 so the
+same binary can load on both interpreter variants. Use the 3.15 limited API,
+the PEP 793 export hook and NumPy's 2.5 C API for this target. The numerical
+loop has no shared mutable state and never calls Python, so importing the
+extension can leave the GIL disabled. Retain version-specific builds for
+development and for Python versions predating the free-threaded stable ABI.
+
 See [TODO.md](TODO.md) for implementation tasks and the [README](README.md)
 for current development commands.

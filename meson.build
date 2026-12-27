@@ -1,4 +1,5 @@
-project('slantpath', 'c', default_options: ['c_std=c11'])
+project('slantpath', 'c', meson_version: '>=1.13',
+  default_options: ['c_std=c11', 'python.allow_limited_api=false'])
 
 py = import('python').find_installation(pure: false)
 numpy_include = run_command(
@@ -21,6 +22,7 @@ core = custom_target(
 )
 py.extension_module(
   '_core', 'src/bindings/core.c',
+  limited_api: '3.15',
   c_args: ['-I' + numpy_include],
   link_with: core,
   dependencies: cc.find_library('m', required: false),
