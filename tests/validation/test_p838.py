@@ -42,3 +42,17 @@ def test_large_batch() -> None:
     np.testing.assert_allclose(
         sp.specific_attenuation(*args), reference(*args), rtol=RTOL
     )
+
+
+def test_large_angle_periodicity() -> None:
+    angles = np.array([1e18, -1e18, np.finfo(np.float64).max])
+    reduced = angles % 180
+    for original, equivalent in [
+        ((angles, 0), (reduced, 0)),
+        ((0, angles), (0, reduced)),
+    ]:
+        np.testing.assert_allclose(
+            sp.specific_attenuation(5, 25, *original),
+            sp.specific_attenuation(5, 25, *equivalent),
+            rtol=RTOL,
+        )

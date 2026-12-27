@@ -67,6 +67,13 @@ pub const Coefficients = struct {
         };
     }
 
+    // Both angular factors repeat every 180 degrees. Reduce before converting
+    // to radians so large angles retain their position within the period.
+    fn periodicRadians(degrees: f64) f64 {
+        const reduced = if (@abs(degrees) < 180) degrees else @rem(degrees, 180);
+        return math.degreesToRadians(reduced);
+    }
+
     /// Equations (4) and (5). Both angles are in degrees.
     pub fn powerLaw(self: Coefficients, elevation: f64, polarization: f64) PowerLaw {
         if (!math.isFinite(elevation) or !math.isFinite(polarization)) {
@@ -74,8 +81,8 @@ pub const Coefficients = struct {
         }
         const h = self.horizontal;
         const v = self.vertical;
-        const cos_theta = @cos(math.degreesToRadians(elevation));
-        const weight = cos_theta * cos_theta * @cos(2 * math.degreesToRadians(polarization));
+        const cos_theta = @cos(periodicRadians(elevation));
+        const weight = cos_theta * cos_theta * @cos(2 * periodicRadians(polarization));
         const kh = h.k * (1 + weight);
         const kv = v.k * (1 - weight);
         return .{
