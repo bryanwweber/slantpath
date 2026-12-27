@@ -25,11 +25,11 @@ requiring map loading.
 - [x] Expose a typed wrapper in `src/slantpath/`. Start with float64 computation
   and output, promoting integers. Return `numpy.float64` for scalar calls and
   an ndarray for positive-dimensional results.
-- [ ] Use pytest to cover lists, tuples, scalars, empty arrays, singleton axes,
+- [x] Use pytest to cover lists, tuples, scalars, empty arrays, singleton axes,
   slices, transposes, reversed views, and scalar versus batch agreement.
   Verify equal-length vectors pair elementwise and incompatible shapes raise
   `ValueError`.
-- [ ] Test the proposed API with this grid of six combinations.
+- [x] Test the proposed API with this grid of six combinations.
 
 ```python
 import numpy as np
@@ -46,7 +46,7 @@ assert gamma.shape == (2, 3)  # dB/km
 
 ## Performance
 
-- [ ] Keep a NumPy reference in tests. Compare accuracy and timing for scalar,
+- [x] Keep a NumPy reference in tests. Compare accuracy and timing for scalar,
   small, and large workloads, including contiguous and broadcast inputs.
 - [ ] Where benchmarks justify SIMD, use Zig `@Vector` for contiguous inputs,
   splat broadcast values, and handle the remainder with scalar code. Keep
