@@ -35,16 +35,20 @@ The Python package lives in `src/slantpath/`. The wheel and source archive in
 `dist/` exclude the reference material in `itu-r/`. The current build uses
 setuptools and requires no Zig compiler.
 
+CI uses Python 3.15 and the latest uv. The build workflow creates a wheel and
+source distribution on every branch push, pull requests targeting `main`, and
+version tags.
+
 ## Releases
 
 Before the first release, register a
 [pending publisher on PyPI](https://pypi.org/manage/account/publishing/) for
 `slantpath`. Use GitHub owner `bryanwweber`, repository `slantpath`, workflow
-`ci.yml`, and environment `pypi`. Restrict deployment to release tags in the
+`build.yml`, and environment `pypi`. Restrict deployment to release tags in the
 GitHub environment settings.
 
 Update the project version with `uv version` (for example,
 `uv version --bump patch`), commit the version and lockfile changes, then push a
-matching tag such as `v0.1.0` or `0.1.0`. After all three CI jobs pass, GitHub
-Actions checks the tag against the package version, builds the wheel and source
-distribution, and publishes both to public PyPI using Trusted Publishing.
+matching tag such as `v0.1.0` or `0.1.0`. The tag must match the package version.
+GitHub Actions publishes both distributions to public PyPI using Trusted Publishing
+after the build, quality checks, pytest, and zizmor pass.
