@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Ruff, ty, Tombi, and rumdl
+    name: Zig formatting, Ruff, ty, Tombi, and rumdl
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,15 +26,23 @@ jobs:
         with:
           python-version: "3.15"
           version: latest
-      - run: uv run --locked ruff check
-      - run: uv run --locked ruff format --check
-      - run: uv run --locked ty check
-      - run: uv run --locked tombi lint
-      - run: uv run --locked tombi format --check
-      - run: uv run --locked rumdl check .
+      - run: uv sync --locked --no-install-project
+      - run: uv run --no-sync python-zig fmt --check build.zig src/zig
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ruff format --check
+      - run: uv run --no-sync ty check
+      - run: uv run --no-sync tombi lint
+      - run: uv run --no-sync tombi format --check
+      - run: uv run --no-sync rumdl check .
 
   tests:
-    name: pytest
+    name: Zig and Python ${{ matrix.python-version }} tests
+    env:
+      UV_NO_EDITABLE: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14", "3.15", "3.15t"]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,6 +51,13 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.15"
+          python-version: ${{ matrix.python-version }}
           version: latest
+      - run: uv run --locked python-zig build test
       - run: uv run --locked pytest
+      - name: Verify a clean install without development dependencies
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-runtime
+        run: |
+          uv sync --locked --no-dev
+          .venv-runtime/bin/python -c "import slantpath"

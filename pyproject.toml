@@ -3,22 +3,47 @@ name = "slantpath"
 version = "0.1.0"
 description = "Radio-wave propagation and atmospheric attenuation along Earth–satellite paths."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = "MIT"
-dependencies = []
+license-files = ["LICENSE"]
+dependencies = ["numpy>=2.5"]
 
 [dependency-groups]
 dev = [
+  "meson>=1.13",
+  "meson-python>=0.22.1",
+  "ninja",
   "pytest>=9.2.0",
   "ruff>=0.17.8",
   "rumdl>=0.4.4",
   "tombi>=1.12.8",
   "ty>=1.5.0",
+  "ziglang==0.16.0",
 ]
 
 [build-system]
-requires = ["setuptools>=77.0.3"]
-build-backend = "setuptools.build_meta"
+requires = [
+  "meson>=1.13",
+  "meson-python>=0.22.1",
+  "numpy>=2.5",
+  "ziglang==0.16.0",
+]
+build-backend = "mesonpy"
+
+[tool.cibuildwheel]
+archs = ["native"]
+build = "cp31{2,3,4,5,5t}-*"
+skip = "*-musllinux_*"
+config-settings = { setup-args = "-Dpython.allow_limited_api=true" }
+test-requires = ["pytest>=9.2.0"]
+test-command = "python -m pytest {project}/tests"
+
+[[tool.cibuildwheel.overrides]]
+select = "cp315t-*"
+audit-command = "python {project}/.ci_support/audit_abi3t.py {wheel}"
+
+[tool.meson-python]
+limited-api = true
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-config --strict-markers"
@@ -38,7 +63,7 @@ reflow = true
 ignore-patterns = ["^data/"]
 
 [tool.ty.src]
-include = ["src", "tests"]
+include = [".ci_support", "benchmarks", "src", "tests"]
 
 [tool.ty.rules]
 possibly-unresolved-reference = "error"

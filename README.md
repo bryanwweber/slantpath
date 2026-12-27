@@ -1,12 +1,40 @@
 # slantpath
 
 Slantpath focuses on radio-wave propagation and atmospheric attenuation along
-Earth–satellite paths. The project currently collects ITU-R recommendations,
-digital maps, model coefficients and validation examples for modeling the
-effects of rain, clouds, atmospheric gases and scintillation on satellite links.
+Earth–satellite paths. Use ITU-R P.838-3 to calculate specific
+rain attenuation in dB/km for a single path or a grid.
+
+```python
+import numpy as np
+import slantpath as sp
+
+gamma = sp.specific_attenuation(
+    frequency=np.array([20.0, 30.0])[:, None],  # GHz
+    rainfall_rate=[5, 25, 50],  # mm/h
+    elevation=35.0,  # degrees
+    polarization=45.0,  # degrees from horizontal (circular)
+)
+# Each row corresponds to one frequency, each column to one rain rate.
+assert gamma.shape == (2, 3)
+```
+
+All four arguments are required. Real inputs follow NumPy broadcasting rules.
+Equal-length vectors give pairwise results. Scalars give a NumPy float64 and
+arrays give float64 results with the broadcast shape.
+
+By default, a single invalid input raises `ValueError` for the entire call.
+Frequency must be between 1 and 1000 GHz inclusive, rainfall rate must be
+nonnegative, and all inputs must be finite. Both angles can be signed.
+To keep valid results and get `NaN` at invalid positions, pass
+`bounds_error=False` explicitly.
+
+```python
+gamma = sp.specific_attenuation([20, 1001], 25, 35, 45, bounds_error=False)
+assert np.isfinite(gamma[0]) and np.isnan(gamma[1])
+```
 
 The [ITU-R catalog](itu-r/CATALOG.md) lists the available PDFs, model inputs,
-verification files and known differences between model revisions and validation
+verification files, and known differences between model revisions and validation
 examples.
 
 See the [architecture principles](ARCHITECTURE.md) for the design and the
@@ -14,11 +42,14 @@ See the [architecture principles](ARCHITECTURE.md) for the design and the
 
 ## Python development
 
-Use [uv](https://docs.astral.sh/uv/) with Python 3.11 or later. From the
-repository root, run
+Slantpath requires Python 3.12 or later and NumPy 2.5 or later.
+Use [uv](https://docs.astral.sh/uv/) for development. From the
+repository root with a C compiler and Python development headers available, run
 
 ```sh
-uv sync --locked
+uv sync --locked --no-build-isolation-package slantpath
+uv run --locked python-zig build test
+uv run --locked python-zig fmt --check build.zig src/zig
 uv run --locked pytest
 uv run --locked ruff check
 uv run --locked ruff format --check
@@ -29,15 +60,56 @@ uv run --locked rumdl check .
 uv build
 ```
 
+Run `uv run --locked pytest tests/validation` for numerical validation against
+the independent P.838-3 reference. Run the API tests separately with
+`uv run --locked pytest tests/test_p838.py`. The default suite includes both.
+
+Run `uv run --locked python -m benchmarks.p838` to compare timings and
+relative errors against NumPy. Tests use a relative tolerance of `1e-12`
+with zero absolute tolerance for the equations. The Zig tests also compare
+coefficients with Table 5 to the precision printed in P.838-3.
+
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 
 The Python package lives in `src/slantpath/`. The wheel and source archive in
-`dist/` exclude the reference material in `itu-r/`. The current build uses
-setuptools and requires no Zig compiler.
+`dist/` exclude the reference material in `itu-r/`. Meson links the Zig static
+library into a private NumPy extension. uv installs Zig 0.16.0 as
+`python-zig` for development and source builds. With that version on your
+PATH, `zig build test` also runs the numerical tests independently of Python.
 
-CI uses Python 3.15 and the latest uv. The build workflow creates a wheel and
-source distribution on every branch push, pull requests targeting `main`, and
-version tags.
+Run the sync command above before the first `uv run`. Editable installs need
+the development environment's build tools so Meson can rebuild on import.
+If an earlier sync used temporary tools, repeat the command with
+`--reinstall-package slantpath`. Standard builds and
+`uv sync --locked --no-dev --no-editable` use isolated build environments.
+Installing a prebuilt wheel requires no compiler.
+
+CI runs the Zig tests, pytest, and a clean installation check on every supported
+CPython version (3.12–3.15), including free-threaded 3.15.
+Quality checks run on Python 3.15 with the latest uv.
+For pushes to `main`, pull requests targeting `main`, and version tags, cibuildwheel
+builds from the source archive and runs pytest against installed wheels for
+those same versions on Linux (manylinux x86-64), macOS (arm64), and Windows (x86-64).
+
+### Stable ABI wheels
+
+For GIL-enabled CPython, cibuildwheel builds one `cp312-abi3` wheel per
+platform and tests it on Python 3.12 through 3.15. Build with the oldest
+supported interpreter to set the wheel's minimum Python version.
+
+```sh
+uv build --wheel --python 3.12 -Csetup-args=-Dpython.allow_limited_api=true
+```
+
+To build the dual `abi3.abi3t` wheel locally, run
+
+```sh
+uv build --wheel --python 3.15t -Csetup-args=-Dpython.allow_limited_api=true
+```
+
+CI runs pytest on the free-threaded interpreter and checks that the same
+wheel loads on GIL-enabled Python 3.15. The audit allows one symbol
+misidentified by abi3audit 0.0.26, the module's own `PyModExport__core` hook.
 
 ## Releases
 
@@ -50,5 +122,5 @@ GitHub environment settings.
 Update the project version with `uv version` (for example,
 `uv version --bump patch`), commit the version and lockfile changes, then push a
 matching tag such as `v0.1.0` or `0.1.0`. The tag must match the package version.
-GitHub Actions publishes both distributions to public PyPI using Trusted Publishing
+GitHub Actions publishes the distributions to public PyPI using Trusted Publishing
 after the build, quality checks, pytest, and zizmor pass.

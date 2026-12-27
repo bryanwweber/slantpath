@@ -6,30 +6,32 @@ requiring map loading.
 
 ## P.838 numerical core and build
 
-- [ ] Implement the scalar equations in `src/zig/`. Test reference values
+- [x] Implement the scalar equations in `src/zig/`. Test reference values
   and boundary cases independently with `zig build test`.
-- [ ] Use `build.zig` to produce a static library with a C ABI.
-- [ ] Switch from setuptools to meson-python for the first extension. Use a
+- [x] Use `build.zig` to produce a static library with a C ABI.
+- [x] Switch from setuptools to meson-python for the first extension. Use a
   Meson custom target to invoke Zig and link the library into the C extension.
   Keep uv for development and packaging.
-- [ ] Add NumPy as a build and runtime dependency and update the lockfile.
+- [x] Add NumPy as a build and runtime dependency and update the lockfile.
 
 ## NumPy integration and Python API
 
-- [ ] Register an elementwise ufunc in the private `slantpath._core` extension
+- [x] Register an elementwise ufunc in the private `slantpath._core` extension
   using C bindings in `src/bindings/`.
-- [ ] Pass each inner loop to Zig with input and output pointers, an element
+- [x] Pass each inner loop to Zig with input and output pointers, an element
   count, and signed byte strides. Handle multiple loops per call, zero strides
   for broadcast inputs, negative strides for reversed views, and strided
   outputs. Avoid Python API calls in loops that may run without the GIL.
-- [ ] Expose a typed wrapper in `src/slantpath/`. Start with float64 computation
+- [x] Expose a typed wrapper in `src/slantpath/`. Start with float64 computation
   and output, promoting integers. Return `numpy.float64` for scalar calls and
   an ndarray for positive-dimensional results.
-- [ ] Use pytest to cover lists, tuples, scalars, empty arrays, singleton axes,
+- [x] Raise `ValueError` for invalid model inputs by default. Test scalar
+  and broadcast results with the explicit `bounds_error=False` option.
+- [x] Use pytest to cover lists, tuples, scalars, empty arrays, singleton axes,
   slices, transposes, reversed views, and scalar versus batch agreement.
   Verify equal-length vectors pair elementwise and incompatible shapes raise
   `ValueError`.
-- [ ] Test the proposed API with this grid of six combinations.
+- [x] Test the proposed API with this grid of six combinations.
 
 ```python
 import numpy as np
@@ -44,23 +46,46 @@ gamma = sp.specific_attenuation(
 assert gamma.shape == (2, 3)  # dB/km
 ```
 
+## Documentation
+
+- [ ] Set up Zensical with an installation guide and an API reference
+  covering units, model limits, and return shapes.
+- [ ] Add runnable P.838-3 examples for a single link, pairwise vectors, and
+  the frequency-by-rainfall grid above. Show expected results in dB/km and
+  how `bounds_error=False` preserves valid results when one input is invalid.
+
 ## Performance
 
-- [ ] Keep a NumPy reference in tests. Compare accuracy and timing for scalar,
+- [x] Keep a NumPy reference in tests. Compare accuracy and timing for scalar,
   small, and large workloads, including contiguous and broadcast inputs.
 - [ ] Where benchmarks justify SIMD, use Zig `@Vector` for contiguous inputs,
   splat broadcast values, and handle the remainder with scalar code. Keep
   the general strided loop for other layouts. Verify all paths against the
-  same reference cases with documented tolerances.
+  same reference cases with documented tolerances. Revisit after profiling
+  on other CPUs. For 100,000 rates at fixed geometry on Linux x86-64,
+  reusing the power law and evaluating powers with exp/log reduced 3.26 ms
+  to 0.82 ms. A four-lane prototype took 0.77 ms with no measurable gain
+  for 16 rates, so the extra path was deferred.
 
 ## Native releases
 
-- [ ] Exclude `itu-r/` from Meson's Git-based source distribution using
+- [x] Exclude `itu-r/` from Meson's Git-based source distribution using
   `export-ignore` in `.gitattributes`. Inspect the source archive and wheel.
-- [ ] Rebuild from the source archive and test the installed wheel outside
-  the checkout to detect missing sources or build dependencies.
-- [ ] Build and test platform-specific wheels in CI with cibuildwheel.
+- [x] Rebuild from the source archive and test the installed wheel outside
+  the checkout to detect missing sources or build dependencies. Verified on Linux
+  x86-64 with CPython 3.12 and 3.15.
+- [x] Run the test suite and a clean installation check in CI on every
+  supported CPython version (3.12–3.15).
+- [x] Build and test platform-specific wheels in CI with cibuildwheel.
   Retain the tag/version check and isolated PyPI Trusted Publishing job.
+- [x] Build and audit a `cp312-abi3` wheel per platform and test the same
+  binary on GIL-enabled CPython 3.12 through 3.15.
+- [x] Build and audit a CPython 3.15 `abi3.abi3t` wheel. Verify import on
+  both interpreter variants and run pytest with the GIL disabled.
+- [ ] Remove `.ci_support/audit_abi3t.py` and the cibuildwheel audit override
+  once the default strict audit accepts the dual-tagged wheels. Track
+  [abi3audit issue 215](https://github.com/pypa/abi3audit/issues/215) and
+  [PR 233](https://github.com/pypa/abi3audit/pull/233).
 
 ## As more models are added
 
