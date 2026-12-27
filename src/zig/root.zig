@@ -12,13 +12,19 @@ export fn slantpath_p838(args: [*]const [*]u8, count: isize, strides: [*]const i
     if (count <= 0) return;
     // A frequency broadcast over rain rates or angles needs just one fit.
     const fixed = if (strides[0] == 0) Coefficients.init(element(args[0], 0, 0).*) else null;
+    if (fixed != null and strides[2] == 0 and strides[3] == 0) {
+        const law = fixed.?.powerLaw(element(args[2], 0, 0).*, element(args[3], 0, 0).*);
+        for (0..@intCast(count)) |i| {
+            element(args[4], strides[4], i).* = law.at(element(args[1], strides[1], i).*);
+        }
+        return;
+    }
     for (0..@intCast(count)) |i| {
         const coeff = if (strides[0] == 0) fixed else Coefficients.init(element(args[0], strides[0], i).*);
-        element(args[4], strides[4], i).* = if (coeff) |c| c.attenuation(
-            element(args[1], strides[1], i).*,
+        element(args[4], strides[4], i).* = if (coeff) |c| c.powerLaw(
             element(args[2], strides[2], i).*,
             element(args[3], strides[3], i).*,
-        ) else std.math.nan(f64);
+        ).at(element(args[1], strides[1], i).*) else std.math.nan(f64);
     }
 }
 

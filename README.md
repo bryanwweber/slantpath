@@ -49,6 +49,11 @@ uv run --locked rumdl check .
 uv build
 ```
 
+Run `uv run --locked python tests/p838_reference.py` to compare timings and
+relative errors against NumPy. Tests use a relative tolerance of `1e-12`
+with zero absolute tolerance for the equations. The Zig tests also compare
+coefficients with Table 5 to the precision printed in P.838-3.
+
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 
 The Python package lives in `src/slantpath/`. The wheel and source archive in

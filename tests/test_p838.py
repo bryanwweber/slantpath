@@ -89,6 +89,14 @@ def test_mixed_strides() -> None:
     np.testing.assert_equal(storage[:, ::2], -1.0)
 
 
+def test_broadcast_link_with_strided_rain() -> None:
+    rain = np.linspace(0.0, 50.0, 31)[::-3]
+    storage = np.empty(rain.size * 2)
+    _core.specific_attenuation(30, rain, 23, 10, out=storage[::2])
+    np.testing.assert_allclose(storage[::2], reference(30, rain, 23, 10), rtol=RTOL)
+    assert np.isnan(sp.specific_attenuation(30, rain, np.nan, 10)).all()
+
+
 def test_large_batch() -> None:
     rng = np.random.default_rng(838)
     size = 100_003

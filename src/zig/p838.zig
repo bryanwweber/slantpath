@@ -18,9 +18,12 @@ const PowerLaw = struct {
     k: f64,
     alpha: f64,
 
-    fn at(self: PowerLaw, rate: f64) f64 {
+    /// Equation (1). Handle dry paths before taking log, preserving NaN
+    /// from invalid geometry even when the rain rate is zero.
+    pub fn at(self: PowerLaw, rate: f64) f64 {
         if (!math.isFinite(rate) or rate < 0) return math.nan(f64);
-        return self.k * math.pow(f64, rate, self.alpha);
+        if (rate == 0) return self.k * 0;
+        return self.k * @exp(self.alpha * @log(rate));
     }
 };
 
@@ -59,25 +62,26 @@ pub const Coefficients = struct {
             .{ 48.5833, 0.791459, 0.116479 },
         }, -0.053739, 0.83433);
         return .{
-            .horizontal = .{ .k = math.pow(f64, 10, log_kh), .alpha = ah },
-            .vertical = .{ .k = math.pow(f64, 10, log_kv), .alpha = av },
+            .horizontal = .{ .k = @exp(math.ln10 * log_kh), .alpha = ah },
+            .vertical = .{ .k = @exp(math.ln10 * log_kv), .alpha = av },
         };
     }
 
-    /// Equations (4), (5) and (1). Both angles are in degrees.
-    pub fn attenuation(self: Coefficients, rate: f64, elevation: f64, polarization: f64) f64 {
-        if (!math.isFinite(elevation) or !math.isFinite(polarization)) return math.nan(f64);
+    /// Equations (4) and (5). Both angles are in degrees.
+    pub fn powerLaw(self: Coefficients, elevation: f64, polarization: f64) PowerLaw {
+        if (!math.isFinite(elevation) or !math.isFinite(polarization)) {
+            return .{ .k = math.nan(f64), .alpha = math.nan(f64) };
+        }
         const h = self.horizontal;
         const v = self.vertical;
         const cos_theta = @cos(math.degreesToRadians(elevation));
         const weight = cos_theta * cos_theta * @cos(2 * math.degreesToRadians(polarization));
         const kh = h.k * (1 + weight);
         const kv = v.k * (1 - weight);
-        const law = PowerLaw{
+        return .{
             .k = (kh + kv) / 2,
             .alpha = (kh * h.alpha + kv * v.alpha) / (kh + kv),
         };
-        return law.at(rate);
     }
 };
 
@@ -100,10 +104,10 @@ test "Table 5 horizontal and vertical coefficients to printed precision" {
 
 test "horizontal, vertical, circular and zenith paths" {
     const c = Coefficients.init(20).?;
-    try std.testing.expectApproxEqRel(c.horizontal.at(25), c.attenuation(25, 0, 0), 1e-14);
-    try std.testing.expectApproxEqRel(c.vertical.at(25), c.attenuation(25, 0, 90), 1e-14);
-    try std.testing.expectApproxEqRel(c.attenuation(25, 35, 45), c.attenuation(25, 90, 0), 1e-14);
-    try std.testing.expectEqual(0.0, c.attenuation(0, 45, 0));
+    try std.testing.expectApproxEqRel(c.horizontal.at(25), c.powerLaw(0, 0).at(25), 1e-14);
+    try std.testing.expectApproxEqRel(c.vertical.at(25), c.powerLaw(0, 90).at(25), 1e-14);
+    try std.testing.expectApproxEqRel(c.powerLaw(35, 45).at(25), c.powerLaw(90, 0).at(25), 1e-14);
+    try std.testing.expectEqual(0.0, c.powerLaw(45, 0).at(0));
 }
 
 test "invalid model inputs" {
@@ -111,6 +115,6 @@ test "invalid model inputs" {
         try std.testing.expect(Coefficients.init(f) == null);
     }
     const c = Coefficients.init(20).?;
-    try std.testing.expect(math.isNan(c.attenuation(-1, 35, 0)));
-    try std.testing.expect(math.isNan(c.attenuation(1, math.inf(f64), 0)));
+    try std.testing.expect(math.isNan(c.powerLaw(35, 0).at(-1)));
+    try std.testing.expect(math.isNan(c.powerLaw(math.inf(f64), 0).at(1)));
 }

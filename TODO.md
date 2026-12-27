@@ -51,7 +51,11 @@ assert gamma.shape == (2, 3)  # dB/km
 - [ ] Where benchmarks justify SIMD, use Zig `@Vector` for contiguous inputs,
   splat broadcast values, and handle the remainder with scalar code. Keep
   the general strided loop for other layouts. Verify all paths against the
-  same reference cases with documented tolerances.
+  same reference cases with documented tolerances. Revisit after profiling
+  on other CPUs. For 100,000 rates at fixed geometry on Linux x86-64,
+  reusing the power law and evaluating powers with exp/log reduced 3.26 ms
+  to 0.82 ms. A four-lane prototype took 0.77 ms with no measurable gain
+  for 16 rates, so the extra path was deferred.
 
 ## Native releases
 
