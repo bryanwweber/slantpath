@@ -1,8 +1,7 @@
 """Radio-wave propagation and atmospheric attenuation along paths between Earth and satellites."""
 
-import math
-
 import numpy as np
+from numpy import inf
 from numpy.typing import ArrayLike, NDArray
 
 from . import _core
@@ -13,12 +12,13 @@ __all__ = ["specific_attenuation"]
 def _validate(
     name: str,
     value: ArrayLike,
-    lower: float = -math.inf,
-    upper: float = math.inf,
+    lower: float = -inf,
+    upper: float = inf,
 ) -> None:
     # Check each input at its original shape, including on empty grids.
     if isinstance(value, int | float):
         low = high = value
+        finite = -inf < value < inf
     else:
         array = np.asarray(value)
         if array.dtype.kind not in "biuf":
@@ -26,11 +26,14 @@ def _validate(
         if not array.size:
             return
         low, high = array.min(), array.max()
+        # Check finiteness at the ufunc's precision, but keep the original
+        # extrema for bounds checks. NumPy min and max propagate NaN.
+        finite = -inf < float(low) <= float(high) < inf
 
-    if not math.isfinite(low) or not math.isfinite(high):
+    if not finite:
         raise ValueError(f"{name} must be finite")
     if low < lower or high > upper:
-        if upper == math.inf:
+        if upper == inf:
             raise ValueError(f"{name} must be at least {lower}")
         raise ValueError(f"{name} must be between {lower} and {upper} inclusive")
 
