@@ -14,6 +14,20 @@ def test_scalar() -> None:
         assert gamma == sp.specific_attenuation(20.0, 25, 35, 45)
 
 
+def test_array_like_converted_once() -> None:
+    class Frequencies:
+        reads = 0
+
+        def __array__(self, dtype=None, copy=None) -> np.ndarray:
+            self.reads += 1
+            return np.array([20.0 if self.reads == 1 else 0.0], dtype=dtype)
+
+    frequencies = Frequencies()
+    gamma = sp.specific_attenuation(frequencies, 25, 35, 45)
+    assert frequencies.reads == 1
+    np.testing.assert_equal(gamma, [sp.specific_attenuation(20, 25, 35, 45)])
+
+
 def test_grid() -> None:
     gamma = sp.specific_attenuation(
         frequency=np.array([20.0, 30.0])[:, None],
@@ -79,9 +93,44 @@ def test_bounds_error(name: str, value: float) -> None:
     np.finfo(np.longdouble).maxexp <= np.finfo(np.float64).maxexp,
     reason="long double has the same range as float64",
 )
-def test_nonfinite_after_float64_conversion() -> None:
+def test_bounds_before_float64_underflow_and_overflow() -> None:
+    negative = -np.finfo(np.longdouble).tiny
+    with pytest.raises(ValueError, match="rainfall_rate"):
+        sp.specific_attenuation(20, negative, 35, 45)
+    with np.errstate(all="raise"):
+        assert np.isnan(
+            sp.specific_attenuation(20, negative, 35, 45, bounds_error=False)
+        )
     with pytest.raises(ValueError, match="elevation"):
         sp.specific_attenuation(20, 1, np.finfo(np.longdouble).max, 0)
+    with np.errstate(all="raise"):
+        assert np.isnan(
+            sp.specific_attenuation(
+                20, 1, np.finfo(np.longdouble).max, 0, bounds_error=False
+            )
+        )
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).nmant <= np.finfo(np.float64).nmant,
+    reason="long double has no extra precision",
+)
+def test_bounds_before_rounding() -> None:
+    below = np.nextafter(np.longdouble(1), 0)
+    above = np.nextafter(np.longdouble(1000), np.inf)
+    frequency = np.array([below, 20, above])[:, None]
+    with pytest.raises(ValueError, match="frequency"):
+        sp.specific_attenuation(frequency, 25, 35, 45)
+    assert np.isnan(sp.specific_attenuation(below, 25, 35, 45, bounds_error=False))
+    gamma = sp.specific_attenuation(frequency, [0, 25], 35, 45, bounds_error=False)
+    np.testing.assert_equal(
+        gamma,
+        [
+            [np.nan, np.nan],
+            [0, sp.specific_attenuation(20, 25, 35, 45)],
+            [np.nan, np.nan],
+        ],
+    )
 
 
 def test_bounds_flag_does_not_suppress_other_errors() -> None:

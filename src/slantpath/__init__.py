@@ -9,22 +9,34 @@ from . import _core
 __all__ = ["specific_attenuation"]
 
 
-def _validate(
+def _prepare_input(
     name: str,
     value: ArrayLike,
+    bounds_error: bool,
     lower: float = -inf,
     upper: float = inf,
-) -> None:
+) -> ArrayLike:
     # Check each input at its original shape, including on empty grids.
     if isinstance(value, int | float):
+        if not bounds_error:
+            return value
         low = high = value
         finite = -inf < value < inf
     else:
         array = np.asarray(value)
         if array.dtype.kind not in "biuf":
             raise TypeError(f"{name} must contain real numbers")
+        if not bounds_error:
+            # A cast can round an out-of-range value onto a valid endpoint.
+            # Mask before narrowing, without expanding the broadcast shape.
+            if array.dtype.kind == "f" and array.itemsize > 8:
+                valid = (array >= lower) & (array <= upper)
+                with np.errstate(over="ignore", under="ignore"):
+                    return np.where(valid, array, np.nan).astype(np.float64)
+            return array
         if not array.size:
-            return
+            return array
+        value = array
         low, high = array.min(), array.max()
         # Check finiteness at the ufunc's precision, but keep the original
         # extrema for bounds checks. NumPy min and max propagate NaN.
@@ -36,6 +48,7 @@ def _validate(
         if upper == inf:
             raise ValueError(f"{name} must be at least {lower}")
         raise ValueError(f"{name} must be between {lower} and {upper} inclusive")
+    return value
 
 
 def specific_attenuation(
@@ -64,12 +77,10 @@ def specific_attenuation(
     """
     if not isinstance(bounds_error, bool | np.bool_):
         raise TypeError("bounds_error must be a boolean")
-    if bounds_error:
-        _validate("frequency", frequency, 1, 1000)
-        _validate("rainfall_rate", rainfall_rate, 0)
-        _validate("elevation", elevation)
-        _validate("polarization", polarization)
-
     return _core.specific_attenuation(
-        frequency, rainfall_rate, elevation, polarization, dtype=np.float64
+        _prepare_input("frequency", frequency, bounds_error, 1, 1000),
+        _prepare_input("rainfall_rate", rainfall_rate, bounds_error, 0),
+        _prepare_input("elevation", elevation, bounds_error),
+        _prepare_input("polarization", polarization, bounds_error),
+        dtype=np.float64,
     )
