@@ -69,10 +69,11 @@ If an earlier sync used temporary tools, repeat the command with
 `uv sync --locked --no-dev --no-editable` use isolated build environments.
 Installing a prebuilt wheel requires no compiler.
 
-CI runs quality checks on Python 3.15 with the latest uv. For branch pushes,
-pull requests targeting `main` and version tags, cibuildwheel builds from the
-source archive and runs pytest against installed wheels for CPython 3.11–3.15
-on Linux (manylinux x86-64), macOS (arm64) and Windows (x86-64).
+CI runs the Zig tests, pytest and a clean installation check on every supported
+CPython version (3.11–3.15). Quality checks run on Python 3.15 with the latest uv.
+For branch pushes, pull requests targeting `main` and version tags, cibuildwheel
+builds from the source archive and runs pytest against installed wheels for
+those same versions on Linux (manylinux x86-64), macOS (arm64) and Windows (x86-64).
 
 ## Releases
 
