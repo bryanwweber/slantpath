@@ -58,7 +58,7 @@ Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 
 The Python package lives in `src/slantpath/`. The wheel and source archive in
 `dist/` exclude the reference material in `itu-r/`. Meson links the Zig static
-library into a private NumPy extension. uv installs Zig 0.15.2 as
+library into a private NumPy extension. uv installs Zig 0.16.0 as
 `python-zig` for development and source builds. With that version on your
 PATH, `zig build test` also runs the numerical tests independently of Python.
 The editable install uses the development environment so Meson can rebuild

@@ -17,11 +17,11 @@ dev = [
   "rumdl>=0.4.4",
   "tombi>=1.12.8",
   "ty>=1.5.0",
-  "ziglang==0.15.2",
+  "ziglang==0.16.0",
 ]
 
 [build-system]
-requires = ["meson-python>=0.18", "numpy>=2.0", "ziglang==0.15.2"]
+requires = ["meson-python>=0.18", "numpy>=2.0", "ziglang==0.16.0"]
 build-backend = "mesonpy"
 
 [tool.cibuildwheel]
