@@ -26,17 +26,19 @@ jobs:
         with:
           python-version: "3.15"
           version: latest
-      - run: uv sync --locked --no-build-isolation-package slantpath
-      - run: uv run --locked python-zig fmt --check build.zig src/zig
-      - run: uv run --locked ruff check
-      - run: uv run --locked ruff format --check
-      - run: uv run --locked ty check
-      - run: uv run --locked tombi lint
-      - run: uv run --locked tombi format --check
-      - run: uv run --locked rumdl check .
+      - run: uv sync --locked --no-install-project
+      - run: uv run --no-sync python-zig fmt --check build.zig src/zig
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ruff format --check
+      - run: uv run --no-sync ty check
+      - run: uv run --no-sync tombi lint
+      - run: uv run --no-sync tombi format --check
+      - run: uv run --no-sync rumdl check .
 
   tests:
     name: Zig and Python ${{ matrix.python-version }} tests
+    env:
+      UV_NO_EDITABLE: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -51,12 +53,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           version: latest
-      - run: uv sync --locked --no-build-isolation-package slantpath
       - run: uv run --locked python-zig build test
       - run: uv run --locked pytest
       - name: Verify a clean install without development dependencies
         env:
           UV_PROJECT_ENVIRONMENT: .venv-runtime
         run: |
-          uv sync --locked --no-dev --no-editable
+          uv sync --locked --no-dev
           .venv-runtime/bin/python -c "import slantpath"

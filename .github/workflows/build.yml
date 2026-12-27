@@ -74,14 +74,22 @@ jobs:
         with:
           name: dist-source
           path: dist/
+      - name: Locate the release archive
+        id: sdist
+        shell: bash
+        run: |
+          set -- dist/*.tar.gz
+          test "$#" -eq 1
+          test -f "$1"
+          echo "path=$1" >> "$GITHUB_OUTPUT"
       - name: Build from the release archive and test installed wheels
+        uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+        with:
+          package: ${{ steps.sdist.outputs.path }}
+      - name: Check the abi3 wheel tag and load the abi3t wheel on GIL-enabled CPython
         shell: bash
         run: |
-          uvx cibuildwheel==4.4.0 dist/*.tar.gz
           test -f wheelhouse/*-cp312-abi3-*.whl
-      - name: Check the abi3t wheel on GIL-enabled CPython
-        shell: bash
-        run: |
           uv run --no-project --python 3.15 --with wheelhouse/*abi3t*.whl python -c \
             "import slantpath as sp; assert sp.specific_attenuation(20, 25, 35, 45) > 0"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
