@@ -1,10 +1,17 @@
 # Annual Earth–space attenuation
 
-Start with [P.618-14](pdf/P.618-14-202308-I.pdf) for annual exceedance statistics and the combination of rain, gas, cloud and scintillation losses. The local inputs target the approximate P.676 Annex 2 gas method for elevation angles of at least 5°. Check each component’s frequency and probability limits separately.
+Start with [P.618-14](pdf/P.618-14-202308-I.pdf) for annual exceedance
+statistics and the combination of rain, gas, cloud and scintillation losses. The
+local inputs target the approximate P.676 Annex 2 gas method for elevation
+angles of at least 5°. Check each component’s frequency and probability limits
+separately.
 
 ## Local inputs
 
-Use the [data directory](data/) and the interpolation rules in each recommendation and P.1144. Keep extracted archives in separate directories. Site coordinates, link geometry, frequency, polarization, antenna characteristics and target exceedance probability come from the link design.
+Use the [data directory](data/) and the interpolation rules in each
+recommendation and P.1144. Keep extracted archives in separate directories. Site
+coordinates, link geometry, frequency, polarization, antenna characteristics and
+target exceedance probability come from the link design.
 
 Component | Files and use
 ---|---
@@ -16,15 +23,27 @@ Gases | Use the [oxygen](data/P.676-13-table1.txt) and [water vapour](data/P.676
 
 ## Verification and optional downloads
 
-The [ITU validation workbook](validation/CG-3M3J-13-ValEx-Rev8.3.1.xlsx) includes 11 P.618-14 worksheets. Its rainfall examples use P.837-7. Differences can propagate into rain and total attenuation results. To isolate the P.618 calculation, use the workbook’s rainfall input. Reproducing older rainfall or P.836 examples requires additional maps.
+The [ITU validation workbook](validation/CG-3M3J-13-ValEx-Rev8.3.1.xlsx)
+includes 11 P.618-14 worksheets. Its rainfall examples use P.837-7. Differences
+can propagate into rain and total attenuation results. To isolate the P.618
+calculation, use the workbook’s rainfall input. Reproducing older rainfall or
+P.836 examples requires additional maps.
 
-[SOURCES.tsv](SOURCES.tsv) gives the ITU source for every local file. A vertical bar separates nested ZIP members in extraction order. Run `sha256sum -c SHA256SUMS` in this directory to verify file integrity.
+[SOURCES.tsv](SOURCES.tsv) gives the ITU source for every local file. A vertical
+bar separates nested ZIP members in extraction order. Run
+`sha256sum -c SHA256SUMS` in this directory to verify file integrity.
 
-[OPTIONAL.tsv](OPTIONAL.tsv) lists original ITU packages with byte counts and direct download links. Choose individual files as needed. For P.835-7 vertical profiles, parts 01–12 are January–December and part 13 is annual. For P.840-9 and P.2145-0, parts 02–13 are January–December and part 14 provides annual distribution parameters. The full P.837-8 supplement and P.1510-1 temperature maps support rainfall calculations beyond the precomputed rate.
+[OPTIONAL.tsv](OPTIONAL.tsv) lists original ITU packages with byte counts and
+direct download links. Choose individual files as needed. For P.835-7 vertical
+profiles, parts 01–12 are January–December and part 13 is annual. For P.840-9
+and P.2145-0, parts 02–13 are January–December and part 14 provides annual
+distribution parameters. The full P.837-8 supplement and P.1510-1 temperature
+maps support rainfall calculations beyond the precomputed rate.
 
 ## Recommendations
 
-Each revision links to its local PDF. Dates link to ITU. ITU retains rights to its materials.
+Each revision links to its local PDF. Dates link to ITU. ITU retains rights to
+its materials.
 
 Revision | Approval | Title
 ---|---|---
