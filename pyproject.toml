@@ -55,7 +55,3 @@ include = ["src", "tests"]
 possibly-unresolved-reference = "error"
 possibly-missing-attribute = "warn"
 unused-ignore-comment = "error"
-
-[tool.uv]
-# Editable Meson installations rebuild on import and need persistent tools.
-no-build-isolation-package = ["slantpath"]

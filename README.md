@@ -36,7 +36,7 @@ Use [uv](https://docs.astral.sh/uv/) with Python 3.11 or later. From the
 repository root with a C compiler and Python development headers available, run
 
 ```sh
-uv sync --locked
+uv sync --locked --no-build-isolation-package slantpath
 uv run --locked python-zig build test
 uv run --locked python-zig fmt --check build.zig src/zig
 uv run --locked pytest
@@ -46,7 +46,7 @@ uv run --locked ty check
 uv run --locked tombi lint
 uv run --locked tombi format --check
 uv run --locked rumdl check .
-uv build --no-config
+uv build
 ```
 
 Run `uv run --locked python tests/p838_reference.py` to compare timings and
@@ -61,9 +61,13 @@ The Python package lives in `src/slantpath/`. The wheel and source archive in
 library into a private NumPy extension. uv installs Zig 0.16.0 as
 `python-zig` for development and source builds. With that version on your
 PATH, `zig build test` also runs the numerical tests independently of Python.
-The editable install uses the development environment so Meson can rebuild
-on import. `uv build --no-config` skips that local setting to verify isolated
-builds. Installing a prebuilt wheel requires no compiler.
+
+Run the sync command above before the first `uv run`. Editable installs need
+the development environment's build tools so Meson can rebuild on import.
+If an earlier sync used temporary tools, repeat the command with
+`--reinstall-package slantpath`. Standard builds and
+`uv sync --locked --no-dev --no-editable` use isolated build environments.
+Installing a prebuilt wheel requires no compiler.
 
 CI runs quality checks on Python 3.15 with the latest uv. For branch pushes,
 pull requests targeting `main` and version tags, cibuildwheel builds from the
