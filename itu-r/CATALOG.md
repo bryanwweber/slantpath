@@ -1,7 +1,7 @@
 # Annual Earth–space attenuation
 
 Start with [P.618-14](pdf/P.618-14-202308-I.pdf) for annual exceedance
-statistics and the combination of rain, gas, cloud and scintillation losses. The
+statistics and the combination of rain, gas, cloud, and scintillation losses. The
 local inputs target the approximate P.676 Annex 2 gas method for elevation
 angles of at least 5°. Check each component’s frequency and probability limits
 separately.
@@ -10,16 +10,16 @@ separately.
 
 Use the [data directory](data/) and the interpolation rules in each
 recommendation and P.1144. Keep extracted archives in separate directories. Site
-coordinates, link geometry, frequency, polarization, antenna characteristics and
+coordinates, link geometry, frequency, polarization, antenna characteristics, and
 target exceedance probability come from the link design.
 
 Component | Files and use
 ---|---
-Rain | [P.837-8](data/P.837-8-R001.mat) gives the annual one-minute rainfall rate exceeded for 0.01% of the year. The MATLAB v5 file contains 1,441 × 2,881 arrays named `latitude`, `longitude` and `R001`. Use the precomputed map option in Annex 1. [P.839-4](data/P.839-4-201309-I.zip) supplies the freezing level. P.838-3 gives the specific attenuation equations and coefficients.
+Rain | [P.837-8](data/P.837-8-R001.mat) gives the annual one-minute rainfall rate exceeded for 0.01% of the year. The MATLAB v5 file contains 1,441 × 2,881 arrays named `latitude`, `longitude`, and `R001`. Use the precomputed map option in Annex 1. [P.839-4](data/P.839-4-201309-I.zip) supplies the freezing level. P.838-3 gives the specific attenuation equations and coefficients.
 Terrain | Use [P.1511-3](data/P.1511-3-TOPO.zip) when site height above mean sea level is unknown.
 Scintillation | Use `NWET_Annual_50.TXT` from [P.453-14](data/P.453-14-NWET-Annual.zip) for median wet refractivity.
 Clouds | [P.840-9 part 01](data/P.840Part01-0-202308-I.zip) contains annual integrated liquid water statistics.
-Gases | Use the [oxygen](data/P.676-13-table1.txt) and [water vapour](data/P.676-13-table2.txt) coefficients with their own frequency columns. P.2145 annual maps provide [pressure](data/P.2145-0-P_Annual.zip), [temperature](data/P.2145-0-T_Annual.zip), [vapour density](data/P.2145-0-RHO_Annual.zip) and [integrated water vapour](data/P.2145-0-V_Annual.zip). See the [map attribution](data/P.2145-0-Attribution-disclaimer.txt).
+Gases | Use the [oxygen](data/P.676-13-table1.txt) and [water vapour](data/P.676-13-table2.txt) coefficients with their own frequency columns. P.2145 annual maps provide [pressure](data/P.2145-0-P_Annual.zip), [temperature](data/P.2145-0-T_Annual.zip), [vapour density](data/P.2145-0-RHO_Annual.zip), and [integrated water vapour](data/P.2145-0-V_Annual.zip). See the [map attribution](data/P.2145-0-Attribution-disclaimer.txt).
 
 ## Verification and optional downloads
 

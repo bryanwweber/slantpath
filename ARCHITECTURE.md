@@ -24,9 +24,9 @@ which yields NaN at affected positions. Shape and type errors still raise.
 | Layer | Responsibility |
 | --- | --- |
 | Python | Public API, user-facing errors, dataset loading and caching, structured results |
-| NumPy ufuncs | Input conversion, dtype resolution, broadcasting, output allocation and iteration |
+| NumPy ufuncs | Input conversion, dtype resolution, broadcasting, output allocation, and iteration |
 | C bindings | Connect CPython and NumPy to Zig through a narrow C ABI and translate native errors |
-| Zig | Equations, interpolation, model composition and numerical loops |
+| Zig | Equations, interpolation, model composition, and numerical loops |
 
 Keep the Zig core independent of Python and NumPy so its equations can be
 tested in isolation. Keep scientific logic out of the bindings.
@@ -48,7 +48,7 @@ Users should be able to install a supported wheel without a native toolchain.
 
 Build a dual `abi3.abi3t` wheel with free-threaded CPython 3.15 so the
 same binary can load on both interpreter variants. Use the 3.15 limited API,
-the PEP 793 export hook and NumPy's 2.5 C API for this target. The numerical
+the PEP 793 export hook, and NumPy's 2.5 C API for this target. The numerical
 loop has no shared mutable state and never calls Python, so importing the
 extension can leave the GIL disabled. Retain version-specific builds for
 development and for Python versions predating the free-threaded stable ABI.

@@ -34,7 +34,7 @@ assert np.isfinite(gamma[0]) and np.isnan(gamma[1])
 ```
 
 The [ITU-R catalog](itu-r/CATALOG.md) lists the available PDFs, model inputs,
-verification files and known differences between model revisions and validation
+verification files, and known differences between model revisions and validation
 examples.
 
 See the [architecture principles](ARCHITECTURE.md) for the design and the
@@ -79,12 +79,12 @@ If an earlier sync used temporary tools, repeat the command with
 `uv sync --locked --no-dev --no-editable` use isolated build environments.
 Installing a prebuilt wheel requires no compiler.
 
-CI runs the Zig tests, pytest and a clean installation check on every supported
+CI runs the Zig tests, pytest, and a clean installation check on every supported
 CPython version (3.11–3.15), including free-threaded 3.15.
 Quality checks run on Python 3.15 with the latest uv.
-For branch pushes, pull requests targeting `main` and version tags, cibuildwheel
+For branch pushes, pull requests targeting `main`, and version tags, cibuildwheel
 builds from the source archive and runs pytest against installed wheels for
-those same versions on Linux (manylinux x86-64), macOS (arm64) and Windows (x86-64).
+those same versions on Linux (manylinux x86-64), macOS (arm64), and Windows (x86-64).
 
 ### Free-threaded Python
 

@@ -102,7 +102,7 @@ test "Table 5 horizontal and vertical coefficients to printed precision" {
     }
 }
 
-test "horizontal, vertical, circular and zenith paths" {
+test "horizontal, vertical, circular, and zenith paths" {
     const c = Coefficients.init(20).?;
     try std.testing.expectApproxEqRel(c.horizontal.at(25), c.powerLaw(0, 0).at(25), 1e-14);
     try std.testing.expectApproxEqRel(c.vertical.at(25), c.powerLaw(0, 90).at(25), 1e-14);

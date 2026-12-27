@@ -8,7 +8,7 @@ from numpy.typing import ArrayLike, NDArray
 
 import slantpath as sp
 
-# Columns are Gaussian terms. Rows are a, b and c from Tables 1 through 4.
+# Columns are Gaussian terms. Rows are a, b, and c from Tables 1 through 4.
 KH = np.array(
     [
         [-5.33980, -0.35351, -0.23789, -0.94158],

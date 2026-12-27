@@ -46,12 +46,12 @@ def specific_attenuation(
     """Compute specific rain attenuation in dB/km using ITU-R P.838-3.
 
     Supply frequency in GHz (1 through 1000), nonnegative rainfall_rate in
-    mm/h, path elevation in degrees and polarization tilt from horizontal
+    mm/h, path elevation in degrees, and polarization tilt from horizontal
     in degrees (0 horizontal, 90 vertical, 45 circular). All are required.
 
     Real inputs broadcast together using NumPy rules. Incompatible shapes
     raise ValueError. By default any nonfinite input, frequency outside
-    1 to 1000 GHz or negative rain rate raises ValueError for the whole call.
+    1 to 1000 GHz, or negative rain rate raises ValueError for the whole call.
     Set bounds_error=False to return NaN only at affected positions.
     Both angles may take any finite value. Zero rain gives zero attenuation
     for valid inputs.
