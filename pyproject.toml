@@ -5,20 +5,23 @@ description = "Radio-wave propagation and atmospheric attenuation along Earth–
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = []
+dependencies = ["numpy>=2.0"]
 
 [dependency-groups]
 dev = [
+  "meson-python>=0.18",
+  "ninja",
   "pytest>=9.2.0",
   "ruff>=0.17.8",
   "rumdl>=0.4.4",
   "tombi>=1.12.8",
   "ty>=1.5.0",
+  "ziglang==0.15.2",
 ]
 
 [build-system]
-requires = ["setuptools>=77.0.3"]
-build-backend = "setuptools.build_meta"
+requires = ["meson-python>=0.18", "numpy>=2.0", "ziglang==0.15.2"]
+build-backend = "mesonpy"
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib --strict-config --strict-markers"
@@ -44,3 +47,7 @@ include = ["src", "tests"]
 possibly-unresolved-reference = "error"
 possibly-missing-attribute = "warn"
 unused-ignore-comment = "error"
+
+[tool.uv]
+# Editable Meson installations rebuild on import and need persistent tools.
+no-build-isolation-package = ["slantpath"]

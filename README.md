@@ -1,9 +1,27 @@
 # slantpath
 
 Slantpath focuses on radio-wave propagation and atmospheric attenuation along
-Earth–satellite paths. The project currently collects ITU-R recommendations,
-digital maps, model coefficients and validation examples for modeling the
-effects of rain, clouds, atmospheric gases and scintillation on satellite links.
+Earth–satellite paths. Use ITU-R P.838-3 to calculate specific
+rain attenuation in dB/km for a single path or a grid.
+
+```python
+import numpy as np
+import slantpath as sp
+
+gamma = sp.specific_attenuation(
+    frequency=np.array([20.0, 30.0])[:, None],  # GHz
+    rainfall_rate=[5, 25, 50],  # mm/h
+    elevation=35.0,  # degrees
+    polarization=45.0,  # degrees from horizontal (circular)
+)
+# Each row corresponds to one frequency, each column to one rain rate.
+assert gamma.shape == (2, 3)
+```
+
+All four arguments are required. Real inputs follow NumPy broadcasting rules.
+Equal-length vectors give pairwise results. Scalars give a NumPy float64 and
+arrays give float64 results with the broadcast shape. Frequencies outside
+1–1000 GHz, negative rainfall rates and nonfinite inputs give NaN elementwise.
 
 The [ITU-R catalog](itu-r/CATALOG.md) lists the available PDFs, model inputs,
 verification files and known differences between model revisions and validation
@@ -15,10 +33,12 @@ See the [architecture principles](ARCHITECTURE.md) for the design and the
 ## Python development
 
 Use [uv](https://docs.astral.sh/uv/) with Python 3.11 or later. From the
-repository root, run
+repository root with a C compiler and Python development headers available, run
 
 ```sh
 uv sync --locked
+uv run --locked python-zig build test
+uv run --locked python-zig fmt --check build.zig src/zig
 uv run --locked pytest
 uv run --locked ruff check
 uv run --locked ruff format --check
@@ -32,8 +52,11 @@ uv build
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 
 The Python package lives in `src/slantpath/`. The wheel and source archive in
-`dist/` exclude the reference material in `itu-r/`. The current build uses
-setuptools and requires no Zig compiler.
+`dist/` exclude the reference material in `itu-r/`. Meson links the Zig static
+library into a private NumPy extension. uv installs Zig 0.15.2 as
+`python-zig` for development and source builds. With that version on your
+PATH, `zig build test` also runs the numerical tests independently of Python.
+Installing a prebuilt wheel requires no compiler.
 
 CI uses Python 3.15 and the latest uv. The build workflow creates a wheel and
 source distribution on every branch push, pull requests targeting `main`, and

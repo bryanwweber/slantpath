@@ -9,20 +9,20 @@ requiring map loading.
 - [x] Implement the scalar equations in `src/zig/`. Test reference values
   and boundary cases independently with `zig build test`.
 - [x] Use `build.zig` to produce a static library with a C ABI.
-- [ ] Switch from setuptools to meson-python for the first extension. Use a
+- [x] Switch from setuptools to meson-python for the first extension. Use a
   Meson custom target to invoke Zig and link the library into the C extension.
   Keep uv for development and packaging.
-- [ ] Add NumPy as a build and runtime dependency and update the lockfile.
+- [x] Add NumPy as a build and runtime dependency and update the lockfile.
 
 ## NumPy integration and Python API
 
-- [ ] Register an elementwise ufunc in the private `slantpath._core` extension
+- [x] Register an elementwise ufunc in the private `slantpath._core` extension
   using C bindings in `src/bindings/`.
-- [ ] Pass each inner loop to Zig with input and output pointers, an element
+- [x] Pass each inner loop to Zig with input and output pointers, an element
   count, and signed byte strides. Handle multiple loops per call, zero strides
   for broadcast inputs, negative strides for reversed views, and strided
   outputs. Avoid Python API calls in loops that may run without the GIL.
-- [ ] Expose a typed wrapper in `src/slantpath/`. Start with float64 computation
+- [x] Expose a typed wrapper in `src/slantpath/`. Start with float64 computation
   and output, promoting integers. Return `numpy.float64` for scalar calls and
   an ndarray for positive-dimensional results.
 - [ ] Use pytest to cover lists, tuples, scalars, empty arrays, singleton axes,
