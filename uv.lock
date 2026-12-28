@@ -639,6 +639,9 @@ docs = [
     { name = "mkdocstrings-python" },
     { name = "zensical" },
 ]
+zig = [
+    { name = "ziglang" },
+]
 
 [package.metadata]
 requires-dist = [{ name = "numpy", specifier = ">=2.5" }]
@@ -659,6 +662,7 @@ docs = [
     { name = "mkdocstrings-python", specifier = ">=2.0.12" },
     { name = "zensical", specifier = ">=0.1.8" },
 ]
+zig = [{ name = "ziglang", specifier = "==0.16.0" }]
 
 [[package]]
 name = "tombi"

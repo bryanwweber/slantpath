@@ -18,12 +18,13 @@ dev = [
   "rumdl>=0.4.4",
   "tombi>=1.12.8",
   "ty>=1.5.0",
-  "ziglang==0.16.0",
+  { include-group = "zig" },
 ]
 docs = [
   "mkdocstrings-python>=2.0.12",
   "zensical>=0.1.8",
 ]
+zig = ["ziglang==0.16.0"]
 
 [build-system]
 requires = [
@@ -35,16 +36,21 @@ requires = [
 build-backend = "mesonpy"
 
 [tool.cibuildwheel]
+build-frontend = "uv"
 archs = ["native"]
 build = "cp31{2,3,4,5,5t}-*"
 skip = "*-musllinux_*"
 config-settings = { setup-args = "-Dpython.allow_limited_api=true" }
+audit-command = "python {project}/.ci_support/audit_wheel.py cp312-abi3 {wheel}"
 test-requires = ["pytest>=9.2.0"]
 test-command = "python -m pytest {project}/tests"
 
 [[tool.cibuildwheel.overrides]]
 select = "cp315t-*"
-audit-command = "python {project}/.ci_support/audit_abi3t.py {wheel}"
+audit-command = [
+  "python {project}/.ci_support/audit_wheel.py cp315-abi3.abi3t {wheel}",
+  '''uv run --no-project --python 3.15 --with {wheel} python -c "import slantpath as sp; assert sp.specific_attenuation(20, 25, 35, 45) > 0"''',
+]
 
 [tool.meson-python]
 limited-api = true

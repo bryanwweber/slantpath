@@ -84,12 +84,30 @@ If an earlier sync used temporary tools, repeat the command with
 `uv sync --locked --no-dev --no-editable` use isolated build environments.
 Installing a prebuilt wheel requires no compiler.
 
-CI runs the Zig tests, pytest, and a clean installation check on every supported
-CPython version (3.12–3.15), including free-threaded 3.15.
-Quality checks run on Python 3.15 with the latest uv.
-For pushes to `main`, pull requests targeting `main`, and version tags, cibuildwheel
-builds from the source archive and runs pytest against installed wheels for
-those same versions on Linux (manylinux x86-64), macOS (arm64), and Windows (x86-64).
+### Continuous integration
+
+Pull requests and pushes to `main` run quality checks on Python 3.15, audit
+the workflows with zizmor, and compile and test the extension on native runners.
+
+| Platform | CPython source builds on PRs and `main` |
+| --- | --- |
+| Linux x86-64 | 3.12, 3.13, 3.14, 3.15, 3.15t |
+| Linux ARM64 | 3.15 |
+| macOS ARM64 | 3.15 |
+| Windows x86-64 | 3.15 |
+
+Each platform runs the Zig tests in a separate job. To run that job locally
+with just the Zig toolchain, use `uv run --locked --only-group zig python-zig
+build test`. Every Python job builds from source and runs pytest, including
+numerical validation. Linux x86-64 also checks a clean install without
+development dependencies for each listed interpreter. The `t` suffix denotes
+free-threaded CPython.
+
+Pushes to `main` and version tags also build a source archive and test installed
+wheels on all four platforms, using manylinux on Linux. To check packaging on
+a branch, select **Build and publish** in GitHub Actions and choose **Run
+workflow**. Manual runs never publish. Packaging uses cibuildwheel with the uv
+frontend and does not restore or save a persistent dependency cache.
 
 ### Stable ABI wheels
 
@@ -107,8 +125,9 @@ To build the dual `abi3.abi3t` wheel locally, run
 uv build --wheel --python 3.15t -Csetup-args=-Dpython.allow_limited_api=true
 ```
 
-CI runs pytest on the free-threaded interpreter and checks that the same
-wheel loads on GIL-enabled Python 3.15. The audit allows one symbol
+cibuildwheel checks the ABI and architecture tags of each repaired wheel.
+It runs pytest on the free-threaded interpreter and checks that the same
+dual-ABI wheel loads on GIL-enabled Python 3.15. The audit allows one symbol
 misidentified by abi3audit 0.0.26, the module's own `PyModExport__core` hook.
 
 ## Releases
@@ -120,10 +139,13 @@ Before the first release, register a
 GitHub environment settings.
 
 Update the project version with `uv version` (for example,
-`uv version --bump patch`), commit the version and lockfile changes, then push a
-matching tag such as `v0.1.0` or `0.1.0`. The tag must match the package version.
-GitHub Actions publishes the distributions to public PyPI using Trusted Publishing
-after the build, quality checks, pytest, and zizmor pass.
+`uv version --bump patch`) and commit the version and lockfile changes. Once
+the change lands on `main`, verify that **CI**, **zizmor**, and **Build and
+publish** passed for that exact commit. Push a `vMAJOR.MINOR.PATCH` tag on
+that commit. For example, version `0.1.0` requires the tag `v0.1.0`.
+The tag workflow does not rerun CI or zizmor.
+It checks the version, rebuilds the distributions, and publishes to public PyPI
+using Trusted Publishing after all wheel tests and ABI audits pass.
 
 ## API documentation
 
