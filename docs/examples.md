@@ -2,7 +2,7 @@
 
 These examples use a 35° elevation and circular polarization (45° tilt).
 All results are in dB/km, rounded to four decimal places for display.
-Run the examples in order after [installing Slantpath](index.md#installation).
+Run the examples in order after [installing slantpath](index.md#installation).
 
 ## Compare two links
 

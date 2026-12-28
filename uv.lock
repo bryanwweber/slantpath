@@ -76,6 +76,19 @@ wheels = [
 ]
 
 [[package]]
+name = "markdown-exec"
+version = "1.15.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "markupsafe" },
+    { name = "pymdown-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/92/1c/cbbb960cad477a74829e9ebac3a685c72d5691ae0f42934ca28c50f90a92/markdown_exec-1.15.0.tar.gz", hash = "sha256:b7d5443e55a7fd7012378c246e68f070180d2b4e30c16a232a732e7ef41d67e2", size = 103750, upload-time = "2026-12-21T20:02:54.922Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ec/b2/0a87d723c2021f17097f1b2cfed9d0ff679ebc23551b7155bd813b697264/markdown_exec-1.15.0-py3-none-any.whl", hash = "sha256:83fa9796635f229bf9213d4c7a4ad09d3456ee6e53c6f36662038e970a31652c", size = 63354, upload-time = "2026-12-21T20:02:53.731Z" },
+]
+
+[[package]]
 name = "markupsafe"
 version = "3.0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -636,6 +649,7 @@ dev = [
     { name = "ziglang" },
 ]
 docs = [
+    { name = "markdown-exec" },
     { name = "mkdocstrings-python" },
     { name = "zensical" },
 ]
@@ -659,6 +673,7 @@ dev = [
     { name = "ziglang", specifier = "==0.16.0" },
 ]
 docs = [
+    { name = "markdown-exec", specifier = ">=1.15.0" },
     { name = "mkdocstrings-python", specifier = ">=2.0.12" },
     { name = "zensical", specifier = ">=0.1.8" },
 ]

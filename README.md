@@ -1,6 +1,6 @@
 # slantpath
 
-Slantpath focuses on radio-wave propagation and atmospheric attenuation along
+slantpath focuses on radio-wave propagation and atmospheric attenuation along
 Earth–satellite paths. Use ITU-R P.838-3 to calculate specific
 rain attenuation in dB/km for a single path or a grid.
 
@@ -42,7 +42,7 @@ See the [architecture principles](ARCHITECTURE.md) for the design and the
 
 ## Python development
 
-Slantpath requires Python 3.12 or later and NumPy 2.5 or later.
+slantpath requires Python 3.12 or later and NumPy 2.5 or later.
 Use [uv](https://docs.astral.sh/uv/) for development. From the
 repository root with a C compiler and Python development headers available, run
 
@@ -149,9 +149,11 @@ using Trusted Publishing after all wheel tests and ABI audits pass.
 
 ## API documentation
 
-The [Slantpath documentation](https://bryanwweber.github.io/slantpath/)
+The [slantpath documentation](https://bryanwweber.github.io/slantpath/)
 includes installation instructions, the API reference, and worked examples.
-After the development sync, preview it with
+Zensical runs the single-link example during the build. Doctest checks the
+array examples against their expected output. After the development sync,
+preview the site with
 `uv run --locked --group docs zensical serve`.
 
 ```sh

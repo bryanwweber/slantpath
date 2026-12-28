@@ -21,6 +21,7 @@ dev = [
   { include-group = "zig" },
 ]
 docs = [
+  "markdown-exec>=1.15.0",
   "mkdocstrings-python>=2.0.12",
   "zensical>=0.1.8",
 ]

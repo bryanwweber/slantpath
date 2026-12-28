@@ -1,6 +1,6 @@
 [project]
-site_name = "Slantpath"
-site_description = "Compute specific rain attenuation with ITU-R P.838-3 in Python."
+site_name = "slantpath"
+site_description = "Radio-wave propagation and atmospheric attenuation along Earth–satellite paths."
 site_url = "https://bryanwweber.github.io/slantpath/"
 repo_url = "https://github.com/bryanwweber/slantpath"
 nav = [
@@ -22,3 +22,6 @@ heading_level = 2
 show_source = false
 separate_signature = true
 docstring_options = { returns_multiple_items = false }
+
+[project.plugins.markdown-exec]
+languages = ["python"]
