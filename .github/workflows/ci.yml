@@ -44,10 +44,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {platform: Linux x86-64, runner: ubuntu-latest}
-          - {platform: Linux ARM64, runner: ubuntu-24.04-arm}
-          - {platform: macOS ARM64, runner: macos-latest}
-          - {platform: Windows x86-64, runner: windows-latest}
+          - platform: Linux x86-64
+            runner: ubuntu-latest
+          - platform: Linux ARM64
+            runner: ubuntu-24.04-arm
+          - platform: macOS ARM64
+            runner: macos-latest
+          - platform: Windows x86-64
+            runner: windows-latest
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     steps:
