@@ -27,7 +27,7 @@ jobs:
           version: latest
           enable-cache: true
           cache-dependency-glob: uv.lock
-          # The Linux 3.15 test job writes this cache on main.
+          # The Linux x86-64 Python 3.15 job writes this cache.
           save-cache: false
       - run: uv sync --locked --no-install-project
       - run: uv run --no-sync python-zig fmt --check build.zig src/zig
@@ -38,6 +38,31 @@ jobs:
       - run: uv run --no-sync tombi format --check
       - run: uv run --no-sync rumdl check .
 
+  zig:
+    name: Zig · ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: Linux x86-64, runner: ubuntu-latest}
+          - {platform: Linux ARM64, runner: ubuntu-24.04-arm}
+          - {platform: macOS ARM64, runner: macos-latest}
+          - {platform: Windows x86-64, runner: windows-latest}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.15"
+          version: latest
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          save-cache: false
+      - run: uv run --locked --only-group zig python-zig build test
+
   tests:
     name: ${{ matrix.platform }} · Python ${{ matrix.python }}
     env:
@@ -46,10 +71,7 @@ jobs:
       fail-fast: false
       matrix:
         platform: [Linux x86-64]
-        python: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
-              && '["3.12", "3.15t"]'
-              || '["3.12", "3.13", "3.14", "3.15", "3.15t"]') }}
+        python: ["3.12", "3.13", "3.14", "3.15", "3.15t"]
         include:
           - platform: Linux x86-64
             runner: ubuntu-latest
@@ -96,9 +118,6 @@ jobs:
           PY
           zig_version=$(uv run --no-sync python-zig version)
           echo "Zig $zig_version" >> "$GITHUB_STEP_SUMMARY"
-      - name: Run Zig tests once per platform
-        if: matrix.runner != 'ubuntu-latest' || matrix.python == '3.12'
-        run: uv run --no-sync python-zig build test
       - name: Run Python tests and numerical validation
         shell: bash
         run: |

@@ -89,14 +89,16 @@ Installing a prebuilt wheel requires no compiler.
 Pull requests and pushes to `main` run quality checks on Python 3.15, audit
 the workflows with zizmor, and compile and test the extension on native runners.
 
-| Platform | Pull requests | Pushes to `main` |
-| --- | --- | --- |
-| Linux x86-64 | 3.12, 3.15t | 3.12, 3.13, 3.14, 3.15, 3.15t |
-| Linux ARM64 | 3.15 | 3.15 |
-| macOS ARM64 | 3.15 | 3.15 |
-| Windows x86-64 | 3.15 | 3.15 |
+| Platform | CPython source builds on PRs and `main` |
+| --- | --- |
+| Linux x86-64 | 3.12, 3.13, 3.14, 3.15, 3.15t |
+| Linux ARM64 | 3.15 |
+| macOS ARM64 | 3.15 |
+| Windows x86-64 | 3.15 |
 
-Each platform runs the Zig tests once. Every Python job runs pytest, including
+Each platform runs the Zig tests in a separate job. To run that job locally
+with just the Zig toolchain, use `uv run --locked --only-group zig python-zig
+build test`. Every Python job builds from source and runs pytest, including
 numerical validation. Linux x86-64 also checks a clean install without
 development dependencies for each listed interpreter. The `t` suffix denotes
 free-threaded CPython.
@@ -123,8 +125,9 @@ To build the dual `abi3.abi3t` wheel locally, run
 uv build --wheel --python 3.15t -Csetup-args=-Dpython.allow_limited_api=true
 ```
 
-CI runs pytest on the free-threaded interpreter and checks that the same
-wheel loads on GIL-enabled Python 3.15. The audit allows one symbol
+cibuildwheel checks the ABI and architecture tags of each repaired wheel.
+It runs pytest on the free-threaded interpreter and checks that the same
+dual-ABI wheel loads on GIL-enabled Python 3.15. The audit allows one symbol
 misidentified by abi3audit 0.0.26, the module's own `PyModExport__core` hook.
 
 ## Releases
@@ -138,7 +141,8 @@ GitHub environment settings.
 Update the project version with `uv version` (for example,
 `uv version --bump patch`) and commit the version and lockfile changes. Once
 the change lands on `main`, verify that **CI**, **zizmor**, and **Build and
-publish** passed for that exact commit. Push a matching tag such as `v0.1.0`
-or `0.1.0` on that commit. The tag workflow does not rerun CI or zizmor.
+publish** passed for that exact commit. Push a `vMAJOR.MINOR.PATCH` tag on
+that commit. For example, version `0.1.0` requires the tag `v0.1.0`.
+The tag workflow does not rerun CI or zizmor.
 It checks the version, rebuilds the distributions, and publishes to public PyPI
 using Trusted Publishing after all wheel tests and ABI audits pass.
