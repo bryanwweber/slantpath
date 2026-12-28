@@ -84,3 +84,11 @@ tag push can publish to PyPI.
 
 See [TODO.md](TODO.md) for implementation tasks and the [README](README.md)
 for current development commands.
+
+## API documentation
+
+Generate the Zensical reference from the public Python signatures and
+docstrings with mkdocstrings so the reference tracks the implementation.
+Run every Python example against the installed extension during the build
+and publish its output alongside the code. Only the deployment job
+on `main` receives Pages write access, after the examples and strict build pass.

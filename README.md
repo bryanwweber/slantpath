@@ -1,6 +1,6 @@
 # slantpath
 
-Slantpath focuses on radio-wave propagation and atmospheric attenuation along
+slantpath focuses on radio-wave propagation and atmospheric attenuation along
 Earth–satellite paths. Use ITU-R P.838-3 to calculate specific
 rain attenuation in dB/km for a single path or a grid.
 
@@ -42,7 +42,7 @@ See the [architecture principles](ARCHITECTURE.md) for the design and the
 
 ## Python development
 
-Slantpath requires Python 3.12 or later and NumPy 2.5 or later.
+slantpath requires Python 3.12 or later and NumPy 2.5 or later.
 Use [uv](https://docs.astral.sh/uv/) for development. From the
 repository root with a C compiler and Python development headers available, run
 
@@ -146,3 +146,20 @@ that commit. For example, version `0.1.0` requires the tag `v0.1.0`.
 The tag workflow does not rerun CI or zizmor.
 It checks the version, rebuilds the distributions, and publishes to public PyPI
 using Trusted Publishing after all wheel tests and ABI audits pass.
+
+## API documentation
+
+The [slantpath documentation](https://bryanwweber.github.io/slantpath/)
+includes installation instructions, the API reference, and worked examples.
+Zensical runs every Python example and renders its output during the build.
+After the development sync, preview the site with
+`uv run --locked --group docs zensical serve`.
+
+```sh
+uv run --locked --group docs zensical build --clean --strict
+```
+
+Select **GitHub Actions** as the source in **Settings → Pages** before the
+first deployment. Pull requests and pushes to `main` test the examples and
+build the site with Zensical in strict mode. Only pushes to `main` publish
+`site/` to GitHub Pages.

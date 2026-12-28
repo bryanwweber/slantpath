@@ -20,6 +20,11 @@ dev = [
   "ty>=1.5.0",
   { include-group = "zig" },
 ]
+docs = [
+  "markdown-exec>=1.15.0",
+  "mkdocstrings-python>=2.0.12",
+  "zensical>=0.1.8",
+]
 zig = ["ziglang==0.16.0"]
 
 [build-system]
