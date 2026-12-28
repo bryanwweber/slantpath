@@ -90,4 +90,4 @@ for current development commands.
 Generate the Zensical reference from the public Python signatures and
 docstrings with mkdocstrings so the reference tracks the implementation.
 Test the examples against the installed extension. Only the deployment job
-on `main` receives Pages write access, after the build and zizmor audit pass.
+on `main` receives Pages write access, after the examples and strict build pass.

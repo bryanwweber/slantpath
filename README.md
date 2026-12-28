@@ -160,6 +160,6 @@ uv run --locked --group docs zensical build --clean --strict
 ```
 
 Select **GitHub Actions** as the source in **Settings → Pages** before the
-first deployment. Pull requests build the site and test the examples.
-Pushes to `main` also audit the Pages workflow with zizmor and publish
-`site/` to GitHub Pages after the checks pass.
+first deployment. Pull requests and pushes to `main` test the examples and
+build the site with Zensical in strict mode. Only pushes to `main` publish
+`site/` to GitHub Pages.

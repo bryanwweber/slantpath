@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test examples and build the API reference
+    name: Test examples and build the API reference with Zensical
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -22,15 +22,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Block publication directly. The repository-wide audit uploads SARIF.
-      - name: Audit the Pages workflow with zizmor
-        if: github.event_name == 'push'
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          inputs: .github/workflows/docs.yml
-          persona: auditor
-          strict-collection: true
-          advanced-security: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.15"
