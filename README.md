@@ -124,3 +124,20 @@ Update the project version with `uv version` (for example,
 matching tag such as `v0.1.0` or `0.1.0`. The tag must match the package version.
 GitHub Actions publishes the distributions to public PyPI using Trusted Publishing
 after the build, quality checks, pytest, and zizmor pass.
+
+## API documentation
+
+The [Slantpath documentation](https://bryanwweber.github.io/slantpath/)
+includes installation instructions, the API reference, and worked examples.
+After the development sync, preview it with
+`uv run --locked --group docs zensical serve`.
+
+```sh
+uv run --locked --group docs python -m doctest docs/*.md
+uv run --locked --group docs zensical build --clean --strict
+```
+
+Select **GitHub Actions** as the source in **Settings → Pages** before the
+first deployment. Pull requests build the site and test the examples.
+Pushes to `main` also audit the Pages workflow with zizmor and publish
+`site/` to GitHub Pages after the checks pass.

@@ -61,19 +61,30 @@ def specific_attenuation(
 ) -> np.float64 | NDArray[np.float64]:
     """Compute specific rain attenuation in dB/km using ITU-R P.838-3.
 
-    Supply frequency in GHz (1 through 1000), nonnegative rainfall_rate in
-    mm/h, path elevation in degrees, and polarization tilt from horizontal
-    in degrees (0 horizontal, 90 vertical, 45 circular). All are required.
+    The four required inputs accept real scalars, sequences, or arrays.
+    They must be finite and follow NumPy broadcasting rules.
 
-    Real inputs broadcast together using NumPy rules. Incompatible shapes
-    raise ValueError. By default any nonfinite input, frequency outside
-    1 to 1000 GHz, or negative rain rate raises ValueError for the whole call.
-    Set bounds_error=False to return NaN only at affected positions.
-    Both angles may take any finite value. Zero rain gives zero attenuation
-    for valid inputs.
+    Args:
+        frequency: Signal frequency in GHz, from 1 to 1000 inclusive.
+        rainfall_rate: Rain rate in mm/h, at least zero.
+        elevation: Path elevation in degrees. Any finite angle is accepted.
+        polarization: Polarization tilt from horizontal in degrees. Use 0 for
+            horizontal, 90 for vertical, or 45 for circular polarization.
+            Any finite angle is accepted.
+        bounds_error: By default, reject the entire call for any nonfinite or
+            out-of-range input. Set this keyword to `False` to return `NaN`
+            at each affected position. Type and shape errors still raise.
 
-    Return a numpy.float64 for a scalar result or a float64 array with
-    the broadcast shape.
+    Returns:
+        Specific attenuation in dB/km. A scalar result is a `numpy.float64`.
+        Otherwise the result is a `float64` array with the broadcast shape.
+        Zero rain gives zero attenuation for valid inputs.
+
+    Raises:
+        ValueError: The input shapes cannot broadcast, or `bounds_error=True`
+            and an input is nonfinite or outside its limits.
+        TypeError: A model input contains non-real values or `bounds_error`
+            is not a boolean.
     """
     if not isinstance(bounds_error, bool | np.bool_):
         raise TypeError("bounds_error must be a boolean")

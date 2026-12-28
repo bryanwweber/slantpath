@@ -61,3 +61,10 @@ extension can leave the GIL disabled.
 
 See [TODO.md](TODO.md) for implementation tasks and the [README](README.md)
 for current development commands.
+
+## API documentation
+
+Generate the Zensical reference from the public Python signatures and
+docstrings with mkdocstrings so the reference tracks the implementation.
+Test the examples against the installed extension. Only the deployment job
+on `main` receives Pages write access, after the build and zizmor audit pass.

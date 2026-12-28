@@ -1,0 +1,24 @@
+[project]
+site_name = "Slantpath"
+site_description = "Compute specific rain attenuation with ITU-R P.838-3 in Python."
+site_url = "https://bryanwweber.github.io/slantpath/"
+repo_url = "https://github.com/bryanwweber/slantpath"
+nav = [
+  { "Getting started" = "index.md" },
+  { "API reference" = "api.md" },
+  { "Examples" = "examples.md" },
+]
+
+[project.theme]
+features = ["content.code.copy", "navigation.footer"]
+font = false
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+show_root_heading = true
+heading_level = 2
+show_source = false
+separate_signature = true
+docstring_options = { returns_multiple_items = false }

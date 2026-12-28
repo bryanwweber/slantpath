@@ -20,6 +20,10 @@ dev = [
   "ty>=1.5.0",
   "ziglang==0.16.0",
 ]
+docs = [
+  "mkdocstrings-python>=2.0.12",
+  "zensical>=0.1.8",
+]
 
 [build-system]
 requires = [
