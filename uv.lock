@@ -260,6 +260,9 @@ dev = [
     { name = "ty" },
     { name = "ziglang" },
 ]
+zig = [
+    { name = "ziglang" },
+]
 
 [package.metadata]
 requires-dist = [{ name = "numpy", specifier = ">=2.5" }]
@@ -276,6 +279,7 @@ dev = [
     { name = "ty", specifier = ">=1.5.0" },
     { name = "ziglang", specifier = "==0.16.0" },
 ]
+zig = [{ name = "ziglang", specifier = "==0.16.0" }]
 
 [[package]]
 name = "tombi"

@@ -1,14 +1,22 @@
-"""Check a dual-tagged wheel with cibuildwheel's abi3audit installation."""
+"""Verify the repaired wheel's tags and stable ABI during cibuildwheel builds."""
 
 import json
+import os
+import platform
 import subprocess
 import sys
 from pathlib import Path
 
 
-def main(wheel: Path) -> None:
-    if "-cp315-abi3.abi3t-" not in wheel.name:
-        raise SystemExit(f"Expected a CPython 3.15 dual-ABI wheel, got {wheel}")
+def main(tag: str, wheel: Path) -> None:
+    arch = os.environ.get("EXPECTED_ARCH", platform.machine().lower())
+    if f"-{tag}-" not in wheel.name or not wheel.name.endswith(f"_{arch}.whl"):
+        raise SystemExit(f"Expected a {tag} wheel for {arch}, got {wheel.name}")
+
+    if tag != "cp315-abi3.abi3t":
+        subprocess.run(["abi3audit", "--strict", "--report", str(wheel)], check=True)
+        return
+
     audit = subprocess.run(
         ["abi3audit", "--report", str(wheel)], stdout=subprocess.PIPE
     )
@@ -30,4 +38,4 @@ def main(wheel: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(sys.argv[1], Path(sys.argv[2]))

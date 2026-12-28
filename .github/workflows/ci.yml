@@ -4,14 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
-  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -26,6 +25,10 @@ jobs:
         with:
           python-version: "3.15"
           version: latest
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          # The Linux x86-64 Python 3.15 job writes this cache.
+          save-cache: false
       - run: uv sync --locked --no-install-project
       - run: uv run --no-sync python-zig fmt --check build.zig src/zig
       - run: uv run --no-sync ruff check
@@ -35,15 +38,21 @@ jobs:
       - run: uv run --no-sync tombi format --check
       - run: uv run --no-sync rumdl check .
 
-  tests:
-    name: Zig and Python ${{ matrix.python-version }} tests
-    env:
-      UV_NO_EDITABLE: "1"
+  zig:
+    name: Zig · ${{ matrix.platform }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14", "3.15", "3.15t"]
-    runs-on: ubuntu-latest
+        include:
+          - platform: Linux x86-64
+            runner: ubuntu-latest
+          - platform: Linux ARM64
+            runner: ubuntu-24.04-arm
+          - platform: macOS ARM64
+            runner: macos-latest
+          - platform: Windows x86-64
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,11 +60,75 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.15"
           version: latest
-      - run: uv run --locked python-zig build test
-      - run: uv run --locked pytest
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          save-cache: false
+      - run: uv run --locked --only-group zig python-zig build test
+
+  tests:
+    name: ${{ matrix.platform }} · Python ${{ matrix.python }}
+    env:
+      UV_NO_EDITABLE: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [Linux x86-64]
+        python: ["3.12", "3.13", "3.14", "3.15", "3.15t"]
+        include:
+          - platform: Linux x86-64
+            runner: ubuntu-latest
+            arch: x86_64
+          - platform: Linux ARM64
+            runner: ubuntu-24.04-arm
+            arch: aarch64
+            python: "3.15"
+          - platform: macOS ARM64
+            runner: macos-latest
+            arch: arm64
+            python: "3.15"
+          - platform: Windows x86-64
+            runner: windows-latest
+            arch: amd64
+            python: "3.15"
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          version: latest
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Build and install the native extension
+        run: uv sync --locked
+      - name: Check the native architecture and report the toolchain
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          uv run --no-sync python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import os, platform, sys
+          import slantpath
+
+          arch = platform.machine().lower()
+          gil = "enabled" if getattr(sys, "_is_gil_enabled", lambda: True)() else "disabled"
+          print(f"{platform.system()} {arch}, Python {platform.python_version()}, GIL {gil}")
+          assert arch == os.environ["EXPECTED_ARCH"], arch
+          PY
+          zig_version=$(uv run --no-sync python-zig version)
+          echo "Zig $zig_version" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run Python tests and numerical validation
+        shell: bash
+        run: |
+          uv run --no-sync pytest -q | tee pytest.log
+          tail -n 1 pytest.log >> "$GITHUB_STEP_SUMMARY"
       - name: Verify a clean install without development dependencies
+        if: matrix.runner == 'ubuntu-latest'
         env:
           UV_PROJECT_ENVIRONMENT: .venv-runtime
         run: |

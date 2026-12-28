@@ -74,16 +74,21 @@ assert gamma.shape == (2, 3)  # dB/km
 - [x] Rebuild from the source archive and test the installed wheel outside
   the checkout to detect missing sources or build dependencies. Verified on Linux
   x86-64 with CPython 3.12 and 3.15.
-- [x] Run the test suite and a clean installation check in CI on every
-  supported CPython version (3.12–3.15).
-- [x] Build and test platform-specific wheels in CI with cibuildwheel.
-  Retain the tag/version check and isolated PyPI Trusted Publishing job.
+- [x] Run native PR checks on Linux x86-64 and ARM64, macOS ARM64, and Windows
+  x86-64. Run independent Zig jobs per platform and cancel superseded PR runs.
+- [x] On PRs and `main`, test clean Linux x86-64 source installs in parallel on
+  CPython 3.12 through 3.15 and free-threaded 3.15. Restrict persistent uv
+  caching to development CI.
+- [x] Build and test wheels with cibuildwheel's uv frontend on `main`, manual
+  runs, and `vMAJOR.MINOR.PATCH` tags. Verify the architecture and ABI during
+  wheel audits. Keep CI and zizmor independent of publishing and retain the
+  tag/version check and isolated PyPI Trusted Publishing job.
 - [x] Build and audit a `cp312-abi3` wheel per platform and test the same
   binary on GIL-enabled CPython 3.12 through 3.15.
 - [x] Build and audit a CPython 3.15 `abi3.abi3t` wheel. Verify import on
   both interpreter variants and run pytest with the GIL disabled.
-- [ ] Remove `.ci_support/audit_abi3t.py` and the cibuildwheel audit override
-  once the default strict audit accepts the dual-tagged wheels. Track
+- [ ] Remove the dual-ABI exception in `.ci_support/audit_wheel.py` once
+  the default strict audit accepts the dual-tagged wheels. Track
   [abi3audit issue 215](https://github.com/pypa/abi3audit/issues/215) and
   [PR 233](https://github.com/pypa/abi3audit/pull/233).
 
