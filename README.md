@@ -151,13 +151,11 @@ using Trusted Publishing after all wheel tests and ABI audits pass.
 
 The [slantpath documentation](https://bryanwweber.github.io/slantpath/)
 includes installation instructions, the API reference, and worked examples.
-Zensical runs the single-link example during the build. Doctest checks the
-array examples against their expected output. After the development sync,
-preview the site with
+Zensical runs every Python example and renders its output during the build.
+After the development sync, preview the site with
 `uv run --locked --group docs zensical serve`.
 
 ```sh
-uv run --locked --group docs python -m doctest docs/*.md
 uv run --locked --group docs zensical build --clean --strict
 ```
 

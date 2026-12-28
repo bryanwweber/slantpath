@@ -28,7 +28,6 @@ jobs:
           version: latest
           enable-cache: false
       - run: uv sync --locked --no-dev --no-editable --group docs
-      - run: uv run --no-sync python -m doctest docs/*.md
       - run: uv run --no-sync zensical build --clean --strict
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name == 'push'
