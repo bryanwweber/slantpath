@@ -133,8 +133,7 @@ PATH, `zig build test` also runs the numerical tests independently of Python.
 
 Run the sync command above before the first `uv run`. Editable installs need
 the development environment's build tools so Meson can rebuild on import.
-The Zig build writes a Ninja dependency file that tracks modules and
-subdirectories under `src/zig/`.
+List each new Zig module in `depend_files` in `meson.build` so Ninja tracks edits.
 If an earlier sync used temporary tools, repeat the command with
 `--reinstall-package slantpath`. Standard builds and
 `uv sync --locked --no-dev --no-editable` use isolated build environments.
