@@ -31,8 +31,8 @@ py.extension_module(
   dependencies: cc.find_library('m', required: false),
   install: true, subdir: 'slantpath',
 )
-py.install_sources(
-  'src/slantpath/__init__.py', 'src/slantpath/_bounds.py',
-  'src/slantpath/_core.pyi', 'src/slantpath/py.typed',
-  subdir: 'slantpath',
+install_subdir(
+  'src/slantpath',
+  install_dir: py.get_install_dir(),
+  exclude_directories: ['__pycache__'],
 )
