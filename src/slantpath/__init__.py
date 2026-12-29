@@ -153,12 +153,12 @@ def rain_attenuation(
     frequency: ArrayLike,
     elevation: ArrayLike,
     polarization: ArrayLike,
-    *,
     latitude: ArrayLike,
     station_height: ArrayLike,
     rain_height: ArrayLike,
     rainfall_rate_001: ArrayLike,
     time_percentage: ArrayLike,
+    *,
     bounds_error: Literal["raise", "nan", "warn", "suppress"] = "raise",
 ) -> np.float64 | NDArray[np.float64]:
     """Predict fixed-path rain attenuation in dB using ITU-R P.618-14 §2.2.1.1.

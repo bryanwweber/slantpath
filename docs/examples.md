@@ -1,8 +1,41 @@
 # Examples
 
 These examples use a 35° elevation and circular polarization (45° tilt).
-All results are in dB/km, rounded to four decimal places for display.
+The first example gives rain loss in dB. The others give specific loss in dB/km.
 Run each example independently after [installing slantpath](index.md#installation).
+
+## Estimate rain fade margins by availability
+
+For rain alone, 99.99% availability corresponds to a loss exceeded for
+0.01% of an average year. Use the same one-minute rainfall rate exceeded
+for 0.01% of the year for every target. Here the illustrative site receives
+30 mm/h at that percentile.
+
+Each row gives a frequency (20 or 30 GHz). The columns correspond to
+99%, 99.9%, and 99.99% availability.
+
+```python exec="on" source="above" result="text"
+import numpy as np
+import slantpath as sp
+
+exceedance = np.array([1.0, 0.1, 0.01])
+loss = sp.rain_attenuation(
+    frequency=np.array([20, 30])[:, None],
+    elevation=35,
+    polarization=45,
+    latitude=-25,
+    station_height=0.5,
+    rain_height=5,
+    rainfall_rate_001=30,
+    time_percentage=exceedance,
+)
+print("Availability (%)", 100 - exceedance)
+print("Rain loss (dB)")
+print(loss.round(2))
+```
+
+The last column gives the rain fade margin for 99.99% availability.
+Other atmospheric losses require separate modelling.
 
 ## Compare two links
 

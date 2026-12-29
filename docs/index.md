@@ -1,6 +1,10 @@
-# Calculate specific rain attenuation
+# Calculate rain attenuation
 
-slantpath implements the
+Use [rain_attenuation](api.md) to estimate rain loss in dB along a fixed
+Earth–space path with ITU-R P.618-14. The [availability example](examples.md)
+compares fade margins at two frequencies using site measurements.
+
+slantpath also implements the
 [ITU-R P.838-3 rain model](https://www.itu.int/rec/R-REC-P.838-3-200503-I/en)
 for Earth–satellite links. Specific attenuation is the signal loss due to rain
 in decibels per kilometer of propagation path (**dB/km**) at a given rain rate.

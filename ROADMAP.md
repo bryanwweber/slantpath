@@ -7,27 +7,24 @@ link budgets are outside the package scope.
 
 ## Current capability
 
-Slantpath computes specific rain attenuation in dB/km using ITU-R P.838-3. The Python
-API supports scalar and broadcast inputs through a compiled NumPy ufunc.
-Callers can reject, mask, or extrapolate out-of-range frequencies. The Zig core
-also predicts annual rain loss in dB for a fixed path. The next step is to expose that
-calculation in Python. See [TODO.md](TODO.md) for the active checklist and
+Slantpath predicts annual fixed-path rain attenuation in dB (P.618-14)
+and specific rain attenuation in dB/km (P.838-3). Both Python functions
+support scalar and broadcast inputs through compiled NumPy ufuncs.
+The next step is the rain model performance checkpoint. See
+[TODO.md](TODO.md) for the active checklist and
 [ARCHITECTURE.md](ARCHITECTURE.md) for implementation principles.
 
 ## Planned progression
 
 ### 1. Predict annual rain attenuation
 
-Expose [P.618-14 §2.2.1.1](itu-r/pdf/P.618-14-202308-I.pdf) for a fixed
-path with explicit station height, rain height, and one-minute rainfall rate
-exceeded for 0.01% of an average year. Reuse P.838-3 and validate against all
-64 fixed-path rain cases in the ITU workbook. A caller should be able to
-estimate the rain fade margin for 99.99% availability by requesting 0.01%
-annual exceedance.
+[P.618-14 §2.2.1.1](itu-r/pdf/P.618-14-202308-I.pdf) is available through
+`rain_attenuation` with explicit site and rainfall inputs. The
+[availability example](docs/examples.md) estimates rain fade margins
+for 99.99% availability using 0.01% annual exceedance.
 
-The Zig tests check intermediate quantities and final losses against rows
-23–86 of the ITU workbook using its P.837-7 rainfall rates. Python bindings,
-integration with the P.838 bounds modes, and public API validation remain open.
+Zig tests check intermediate quantities and Python tests check final
+losses against all 64 fixed-path workbook cases with P.837-7 rainfall rates.
 
 **Performance checkpoint.** After validating P.618 and before adding map
 lookups, [benchmark the rain model](TODO.md#rain-model-performance) on

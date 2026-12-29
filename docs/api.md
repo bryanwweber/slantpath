@@ -1,6 +1,8 @@
 # API reference
 
+::: slantpath.rain_attenuation
+
 ::: slantpath.specific_attenuation
 
-See the [worked examples](examples.md) for pairwise calculations, a grid of
-frequencies and rain rates, and a batch with an invalid frequency.
+See the [worked examples](examples.md) for availability targets,
+pairwise calculations, and inputs outside the model range.

@@ -23,6 +23,12 @@ def loss(*, bounds_error="raise", **overrides):
     return sp.rain_attenuation(**(inputs | overrides), bounds_error=bounds_error)
 
 
+def test_positional_inputs() -> None:
+    assert sp.rain_attenuation(20, 35, 45, -25, 0.5, 5, 30, 0.01) == loss()
+    with pytest.raises(TypeError, match="time_percentage"):
+        sp.rain_attenuation(20, 35, 45, -25, 0.5, 5, 30)  # ty: ignore[missing-argument]
+
+
 def test_grid_and_scalar() -> None:
     frequencies = np.array([1, 20, 55])[::-1]
     percentages = np.array([0.001, 0.01, 1, 5])[::-1]

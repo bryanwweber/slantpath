@@ -42,8 +42,13 @@ extrapolation. The Python P.838 wrapper enforces 1–1000 GHz by default,
 while P.618 uses 1–55 GHz. The shared Zig coefficient fit checks only
 that frequency is finite and positive, as required by its logarithm.
 
-For example, 6% annual exceedance is outside the P.618 rain prediction
-range, while negative rainfall is physically invalid. Shape and type errors
+As in P.838, accept all P.618 model inputs positionally or by keyword.
+Require an explicit exceedance percentage to distinguish the requested
+probability from the fixed rainfall statistic. Keep `bounds_error`
+keyword-only. Permit extrapolation only for positive
+frequencies and percentages in (0, 100]. Geometry remains constrained to
+0–90° elevation and ±90° latitude. Report one warning per call even when
+both frequency and annual exceedance exceed the recommendation. Shape and type errors
 always raise. Document each model’s limits so callers can judge whether
 extrapolation is useful.
 
