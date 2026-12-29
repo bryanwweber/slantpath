@@ -14,49 +14,39 @@ def prepare_input(
     value: ArrayLike,
     *,
     mask: bool,
-    lower: float | np.longdouble = -inf,
+    lower: float = -inf,
     upper: float = inf,
     lower_exclusive: bool = False,
     upper_exclusive: bool = False,
 ) -> ArrayLike:
-    """Check bounds before broadcasting, masking invalid positions when requested.
-
-    Compare at the input precision so float64 conversion cannot hide a
-    violation. Also reject values that round onto an excluded endpoint.
-    """
+    """Convert to float64 and check bounds before broadcasting."""
     if isinstance(value, int | float):
+        try:
+            value = float(value)
+        except OverflowError:
+            # Python integers can exceed the range of float64.
+            value = inf
         low = high = value
     else:
         array = np.asarray(value)
         if array.dtype.kind not in "biuf":
             raise TypeError(f"{name} must contain real numbers")
+        if array.dtype != np.float64:
+            with np.errstate(over="ignore", under="ignore"):
+                array = array.astype(np.float64)
         if not array.size:
             return array
         if mask:
-            # Zig already masks nonfinite angles and negative rain rates.
-            # Keep those arrays strided unless narrowing can hide a violation.
-            wide = array.dtype.kind == "f" and array.itemsize > 8
-            if not wide and upper == inf and lower in (-inf, 0) and not lower_exclusive:
+            # Zig already masks nonfinite inputs and negative rain rates.
+            if upper == inf and lower in (-inf, 0) and not lower_exclusive:
                 return array
             valid = array > lower if lower_exclusive else array >= lower
-            valid = valid & (array < upper if upper_exclusive else array <= upper)
-            with np.errstate(over="ignore", under="ignore"):
-                narrowed = array.astype(np.float64, copy=False)
-            # Rounding onto an excluded endpoint also violates the domain.
-            if lower_exclusive:
-                valid = valid & (narrowed > lower)
-            if upper_exclusive:
-                valid = valid & (narrowed < upper)
-            return np.where(valid, narrowed, np.nan)
+            valid &= array < upper if upper_exclusive else array <= upper
+            return np.where(valid, array, np.nan)
         value = array
         low, high = array.min(), array.max()
 
-    try:
-        finite = -inf < float(low) <= float(high) < inf
-    except OverflowError:
-        # Arbitrary-precision Python integers can exceed the float64 range.
-        finite = False
-    if not finite:
+    if not -inf < low <= high < inf:
         if mask:
             return np.nan
         raise ValueError(
@@ -64,12 +54,12 @@ def prepare_input(
             'Supply finite values within the float64 range or use bounds_error="nan" '
             "to mask affected results."
         )
-    if low < lower or (lower_exclusive and float(low) <= lower):
+    if low < lower or (lower_exclusive and low == lower):
         if mask:
             return np.nan
         relation = "greater than" if lower_exclusive else "at least"
         raise ValueError(f"{name} must be {relation} {lower}")
-    if high > upper or (upper_exclusive and float(high) >= upper):
+    if high > upper or (upper_exclusive and high == upper):
         if mask:
             return np.nan
         relation = "less than" if upper_exclusive else "at most"

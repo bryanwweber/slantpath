@@ -10,9 +10,7 @@ from . import _bounds, _core
 __all__ = ["rain_attenuation", "specific_attenuation"]
 
 
-# Parse the decimal endpoint directly. Promoting a float64 literal would
-# exclude valid longdouble values at and just above the lower limit.
-_MIN_TIME_PERCENTAGE = np.longdouble("0.001")
+_MIN_TIME_PERCENTAGE = 0.001
 
 
 def specific_attenuation(

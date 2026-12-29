@@ -28,10 +28,11 @@ is physically or mathematically invalid.
 | `"warn"` | Extrapolate with a warning | Raise `ValueError` |
 | `"suppress"` | Extrapolate silently | Raise `ValueError` |
 
-Check bounds at the input precision before conversion to float64. This
-keeps distinct values on opposite sides of a limit from rounding to the
-same float64 value during validation. NumPy passes doubles to the C
-bindings and Zig computes in `f64`, even for wider inputs.
+Convert real inputs to float64 before checking bounds. Validation, warnings,
+and the numerical core then use the same values on every platform. Inputs
+that round to the same float64 receive the same treatment. Overflow counts
+as a nonfinite input. Values that round to zero follow the model’s rules
+for zero, which is valid for rainfall and invalid for frequency.
 
 Only `"nan"` preserves valid positions in a mixed batch with invalid inputs.
 Callers processing incomplete grids can therefore keep usable results.
