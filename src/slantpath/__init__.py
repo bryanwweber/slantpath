@@ -42,10 +42,15 @@ def _prepare_input(
         value = array
         low, high = array.min(), array.max()
 
-    if not -inf < float(low) <= float(high) < inf:
+    try:
+        finite = -inf < float(low) <= float(high) < inf
+    except OverflowError:
+        # Arbitrary-precision Python integers can exceed the float64 range.
+        finite = False
+    if not finite:
         if mask:
             return np.nan
-        raise ValueError(f"{name} must be finite")
+        raise ValueError(f"{name} must be finite in float64")
     if positive and float(low) <= 0:
         raise ValueError(f"{name} must be positive")
     if low < lower or high > upper:

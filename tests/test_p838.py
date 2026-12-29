@@ -163,6 +163,14 @@ def test_invalid_batch(mode, index, invalid) -> None:
     )
 
 
+@pytest.mark.parametrize("mode", ["raise", "warn", "suppress"])
+def test_scalar_outside_float64_range(mode) -> None:
+    frequency = 10**400
+    with pytest.raises(ValueError, match="frequency"):
+        sp.specific_attenuation(frequency, 25, 35, 45, bounds_error=mode)
+    assert np.isnan(sp.specific_attenuation(frequency, 25, 35, 45, bounds_error="nan"))
+
+
 def test_extrapolation_warnings() -> None:
     with pytest.warns(UserWarning, match="P.838-3") as caught:
         result = sp.specific_attenuation(
