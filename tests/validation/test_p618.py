@@ -42,3 +42,11 @@ def test_fixed_paths() -> None:
         assert len(sweep) == 4
         actual = sp.rain_attenuation(*path.tolist(), sweep["time_percentage"])
         np.testing.assert_allclose(actual, sweep["attenuation"], rtol=1e-12)
+
+    # Reverse the broadcast direction, sharing a frequency and percentage
+    # across eight different paths in each group.
+    for f, p in np.unique(rows[["frequency", "time_percentage"]]):
+        group = rows[(rows["frequency"] == f) & (rows["time_percentage"] == p)]
+        assert len(group) == 8
+        actual = sp.rain_attenuation(f, *(group[k] for k in path_fields[1:]), p)
+        np.testing.assert_allclose(actual, group["attenuation"], rtol=1e-12)
