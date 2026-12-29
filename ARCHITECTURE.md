@@ -28,6 +28,11 @@ is physically or mathematically invalid.
 | `"warn"` | Extrapolate with a warning | Raise `ValueError` |
 | `"suppress"` | Extrapolate silently | Raise `ValueError` |
 
+Check bounds at the input precision before conversion to float64. This
+keeps distinct values on opposite sides of a limit from rounding to the
+same float64 value during validation. NumPy passes doubles to the C
+bindings and Zig computes in `f64`, even for wider inputs.
+
 Only `"nan"` preserves valid positions in a mixed batch with invalid inputs.
 Callers processing incomplete grids can therefore keep usable results.
 The extrapolation modes still reject invalid inputs because extrapolation

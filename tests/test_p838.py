@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 import slantpath as sp
-from slantpath import _core, _prepare_input
+from slantpath import _core
+from slantpath._bounds import prepare_input
 
 
 def test_scalar() -> None:
@@ -144,17 +145,17 @@ def test_unknown_mode(mode) -> None:
 def test_exclusive_endpoints() -> None:
     values = [0, 1, 2]
     np.testing.assert_equal(
-        _prepare_input("x", values, mask=True, lower=0, upper=2, lower_exclusive=True),
+        prepare_input("x", values, mask=True, lower=0, upper=2, lower_exclusive=True),
         [np.nan, 1, 2],
     )
     np.testing.assert_equal(
-        _prepare_input("x", values, mask=True, lower=0, upper=2, upper_exclusive=True),
+        prepare_input("x", values, mask=True, lower=0, upper=2, upper_exclusive=True),
         [0, 1, np.nan],
     )
     with pytest.raises(ValueError, match="greater than 0"):
-        _prepare_input("x", 0, mask=False, lower=0, lower_exclusive=True)
+        prepare_input("x", 0, mask=False, lower=0, lower_exclusive=True)
     with pytest.raises(ValueError, match="less than 2"):
-        _prepare_input("x", values, mask=False, upper=2, upper_exclusive=True)
+        prepare_input("x", values, mask=False, upper=2, upper_exclusive=True)
 
 
 @pytest.mark.skipif(
@@ -172,7 +173,7 @@ def test_exclusive_bounds_after_narrowing() -> None:
         == 0
     )
     np.testing.assert_equal(
-        _prepare_input(
+        prepare_input(
             "x",
             [-rounds_to_zero, -rounds_to_positive],
             mask=True,

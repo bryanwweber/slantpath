@@ -32,6 +32,7 @@ py.extension_module(
   install: true, subdir: 'slantpath',
 )
 py.install_sources(
-  'src/slantpath/__init__.py', 'src/slantpath/_core.pyi', 'src/slantpath/py.typed',
+  'src/slantpath/__init__.py', 'src/slantpath/_bounds.py',
+  'src/slantpath/_core.pyi', 'src/slantpath/py.typed',
   subdir: 'slantpath',
 )
