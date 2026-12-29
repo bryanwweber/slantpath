@@ -30,4 +30,5 @@ export fn slantpath_p838(args: [*]const [*]u8, count: isize, strides: [*]const i
 
 test {
     _ = @import("p838.zig");
+    _ = @import("p618.zig");
 }

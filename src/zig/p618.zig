@@ -1,0 +1,140 @@
+//! ITU-R P.618-14 §2.2.1.1, fixed-path annual rain attenuation.
+const std = @import("std");
+const math = std.math;
+const Coefficients = @import("p838.zig").Coefficients;
+
+pub const Path = struct {
+    frequency: f64, // GHz
+    elevation: f64, // degrees above the horizon
+    polarization: f64, // tilt in degrees from horizontal
+    latitude: f64, // degrees north
+    station_height: f64, // km above mean sea level
+    rain_height: f64, // km above mean sea level (Step 1)
+    rainfall_rate_001: f64, // one-minute rate exceeded for 0.01% of a year, mm/h
+
+    /// Annual exceedance in percent. Reject inputs outside the model domain
+    /// before applying either zero-loss shortcut.
+    pub fn predict(self: Path, p: f64) ?Prediction {
+        const f = self.frequency;
+        if (!(f >= 1 and f <= 55 and p >= 0.001 and p <= 5)) return null;
+        if (!(self.elevation >= 0 and self.elevation <= 90 and @abs(self.latitude) <= 90) or
+            !math.isFinite(self.polarization) or !math.isFinite(self.station_height) or
+            !math.isFinite(self.rain_height) or !math.isFinite(self.rainfall_rate_001) or
+            self.rainfall_rate_001 < 0) return null;
+
+        // Steps 2–4. Use an effective Earth radius of 8500 km below 5°.
+        const height = self.rain_height - self.station_height;
+        if (height <= 0 or self.rainfall_rate_001 == 0) return .{};
+        const theta = math.degreesToRadians(self.elevation);
+        const sin = @sin(theta);
+        const slant = if (self.elevation >= 5)
+            height / sin
+        else
+            2 * height / (@sqrt(sin * sin + 2 * height / 8500) + sin);
+        const horizontal = if (self.elevation == 90) 0 else slant * @cos(theta);
+
+        // Steps 5–6.
+        const law = Coefficients.init(f).?.powerLaw(self.elevation, self.polarization);
+        const gamma = law.at(self.rainfall_rate_001);
+        const reduction = 1 / (1 + 0.78 * @sqrt(horizontal * gamma / f) -
+            0.38 * (1 - @exp(-2 * horizontal)));
+
+        // Step 7. Comparing zeta with theta selects the shorter of the two
+        // lengths. Cancel cos(theta) to avoid division by zero at zenith.
+        const reduced = slant * reduction;
+        const length = if (sin == 0) reduced else @min(reduced, height / sin);
+        const chi = @max(0, 36 - @abs(self.latitude));
+        const vertical = 1 / (1 + @sqrt(sin) * (31 * (1 - @exp(-self.elevation / (1 + chi))) *
+            @sqrt(length * gamma) / (f * f) - 0.45));
+
+        // Steps 8–10. Avoid log(0) if specific attenuation underflows.
+        const effective = length * vertical;
+        const a001 = gamma * effective;
+        const beta = if (p >= 1 or chi == 0) 0 else if (self.elevation >= 25)
+            0.005 * chi
+        else
+            0.005 * chi + 1.8 - 4.25 * sin;
+        const attenuation = if (p == 0.01 or a001 == 0) a001 else blk: {
+            const exponent = 0.655 + 0.033 * @log(p) - 0.045 * @log(a001) - beta * (1 - p) * sin;
+            break :blk a001 * @exp(-exponent * @log(p / 0.01));
+        };
+        return .{
+            .slant = slant,
+            .horizontal = horizontal,
+            .specific = gamma,
+            .reduction = reduction,
+            .vertical = vertical,
+            .effective = effective,
+            .attenuation_001 = a001,
+            .beta = beta,
+            .attenuation = attenuation,
+        };
+    }
+};
+
+/// Workbook intermediates and final loss. Skipped steps are zero on dry
+/// paths and when the station is at or above the rain height.
+pub const Prediction = struct {
+    slant: f64 = 0, // km
+    horizontal: f64 = 0, // km
+    specific: f64 = 0, // dB/km
+    reduction: f64 = 0,
+    vertical: f64 = 0,
+    effective: f64 = 0, // km
+    attenuation_001: f64 = 0, // dB
+    beta: f64 = 0,
+    attenuation: f64 = 0, // dB
+};
+
+const example: Path = .{
+    .frequency = 20,
+    .elevation = 25,
+    .polarization = 45,
+    .latitude = -16,
+    .station_height = 1,
+    .rain_height = 5,
+    .rainfall_rate_001 = 30,
+};
+
+test "horizon, curvature below 5 degrees, flat geometry at 5 degrees and zenith" {
+    var path = example;
+    for ([_]f64{ 0, 4.999, 5, 90 }, [_]f64{ 260.76809620810593, 44.563412387778065, 45.894852982679424, 4 }) |angle, expected| {
+        path.elevation = angle;
+        const result = path.predict(0.01).?;
+        try std.testing.expectApproxEqRel(expected, result.slant, 1e-12);
+        try std.testing.expectEqual(result.attenuation_001, result.attenuation);
+        try std.testing.expect(result.attenuation > 0 and math.isFinite(result.attenuation));
+        if (angle == 90) try std.testing.expectEqual(0, result.horizontal);
+    }
+}
+
+test "zero loss and invalid inputs" {
+    var path = example;
+    path.rainfall_rate_001 = 0;
+    try std.testing.expectEqual(0, path.predict(5).?.attenuation);
+    try std.testing.expect(path.predict(math.nan(f64)) == null);
+    path = example;
+    for ([_]f64{ 5, 6 }) |height| {
+        path.station_height = height;
+        try std.testing.expectEqual(0, path.predict(0.001).?.attenuation);
+    }
+    path.rainfall_rate_001 = -1;
+    try std.testing.expect(path.predict(1) == null);
+}
+
+test "frequency and probability endpoints and Step 10 thresholds" {
+    var path = example;
+    for ([_]f64{ 1, 55 }) |f| {
+        path.frequency = f;
+        try std.testing.expectEqual(0.1, path.predict(0.001).?.beta);
+        try std.testing.expectEqual(0, path.predict(1).?.beta);
+        try std.testing.expectEqual(0, path.predict(5).?.beta);
+    }
+    path.elevation = 24;
+    try std.testing.expectApproxEqAbs(1.9 - 4.25 * @sin(24 * math.pi / 180.0), path.predict(0.999).?.beta, 1e-14);
+    path.latitude = -36;
+    try std.testing.expectEqual(0, path.predict(0.1).?.beta);
+    try std.testing.expect(path.predict(0.0009) == null and path.predict(5.01) == null);
+    path.frequency = 56;
+    try std.testing.expect(path.predict(1) == null);
+}
