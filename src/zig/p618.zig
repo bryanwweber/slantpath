@@ -76,7 +76,7 @@ pub const Path = struct {
     }
 };
 
-fn validPercentage(p: f64) bool {
+pub fn validPercentage(p: f64) bool {
     return p > 0 and p <= 100;
 }
 

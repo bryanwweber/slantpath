@@ -193,3 +193,20 @@ def test_probability_sweep_extrapolation() -> None:
     assert len(caught) == 1
     expected = [loss(time_percentage=p, bounds_error="suppress") for p in percentages]
     np.testing.assert_allclose(actual, expected, rtol=1e-12)
+
+
+def test_fully_masked_sweep_skips_path_calculation() -> None:
+    # The long horizontal path would underflow in Step 6 if evaluated.
+    with np.errstate(all="raise"):
+        result = sp.rain_attenuation(
+            20, 0, 45, -25, 0, 8, 30, [0, 6], bounds_error="nan"
+        )
+    np.testing.assert_equal(result, [np.nan, np.nan])
+
+
+def test_leading_masked_percentages() -> None:
+    percentages = np.array([0.01, 0.1, 6, np.nan])[::-1]
+    actual = loss(time_percentage=percentages, bounds_error="nan")
+    np.testing.assert_allclose(
+        actual, [np.nan, np.nan, loss(time_percentage=0.1), loss()], rtol=1e-12
+    )
