@@ -32,7 +32,7 @@ Choose how to handle inputs outside the model range with `bounds_error`.
 
 Nonpositive frequencies, negative rain rates, and nonfinite inputs raise
 `ValueError` in every mode except `"nan"`, which masks them. Boolean
-options now raise `TypeError`. Replace `True` with `"raise"` and `False`
+options now raise `ValueError`. Replace `True` with `"raise"` and `False`
 with `"nan"`.
 
 ```python

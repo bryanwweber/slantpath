@@ -135,15 +135,26 @@ def test_bounds_before_rounding() -> None:
     )
 
 
-@pytest.mark.parametrize("mode", [True, False, np.bool_(True), None, 1])
-def test_reject_non_string_modes(mode) -> None:
-    with pytest.raises(TypeError, match="bounds_error"):
+@pytest.mark.parametrize(
+    "mode", [True, False, np.bool_(True), None, 1, "ignore", np.array(["warn"])]
+)
+def test_unknown_mode(mode) -> None:
+    with pytest.raises(ValueError, match="bounds_error"):
         sp.specific_attenuation(20, 1, 0, 45, bounds_error=mode)
 
 
-def test_unknown_mode() -> None:
-    with pytest.raises(ValueError, match="bounds_error"):
-        sp.specific_attenuation(20, 1, 0, 45, bounds_error="ignore")  # ty: ignore[invalid-argument-type]
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+def test_extrapolation_excludes_zero_frequency(dtype) -> None:
+    with pytest.raises(ValueError, match="frequency"):
+        sp.specific_attenuation(
+            np.array([0, 20], dtype=dtype), 0, 35, 45, bounds_error="suppress"
+        )
+    assert (
+        sp.specific_attenuation(
+            np.finfo(dtype).smallest_subnormal, 0, 35, 45, bounds_error="suppress"
+        )
+        == 0
+    )
 
 
 @pytest.mark.parametrize("mode", ["raise", "warn", "suppress"])
@@ -166,7 +177,9 @@ def test_invalid_batch(mode, index, invalid) -> None:
 @pytest.mark.parametrize("mode", ["raise", "warn", "suppress"])
 def test_scalar_outside_float64_range(mode) -> None:
     frequency = 10**400
-    with pytest.raises(ValueError, match="frequency"):
+    with pytest.raises(
+        ValueError, match=r'frequency.*too large for float64.*bounds_error="nan"'
+    ):
         sp.specific_attenuation(frequency, 25, 35, 45, bounds_error=mode)
     assert np.isnan(sp.specific_attenuation(frequency, 25, 35, 45, bounds_error="nan"))
 

@@ -19,7 +19,6 @@ def _prepare_input(
     mask: bool,
     lower: float = -inf,
     upper: float = inf,
-    positive: bool = False,
 ) -> ArrayLike:
     # Validate at the original precision and shape, before broadcasting.
     if isinstance(value, int | float):
@@ -50,9 +49,11 @@ def _prepare_input(
     if not finite:
         if mask:
             return np.nan
-        raise ValueError(f"{name} must be finite in float64")
-    if positive and float(low) <= 0:
-        raise ValueError(f"{name} must be positive")
+        raise ValueError(
+            f"{name} contains NaN, infinity, or a value too large for float64. "
+            'Supply finite values within the float64 range or use bounds_error="nan" '
+            "to mask affected results."
+        )
     if low < lower or high > upper:
         if mask:
             return np.nan
@@ -98,17 +99,25 @@ def specific_attenuation(
     Raises:
         ValueError: Incompatible shapes, unknown mode, or inputs rejected
             by the selected mode.
-        TypeError: A model input contains non-real values or `bounds_error`
-            is not a string.
+        TypeError: A model input contains non-real values.
     """
-    if not isinstance(bounds_error, str):
-        raise TypeError("bounds_error must be a string")
-    if bounds_error not in ("raise", "nan", "warn", "suppress"):
+    if not isinstance(bounds_error, str) or bounds_error not in (
+        "raise",
+        "nan",
+        "warn",
+        "suppress",
+    ):
         raise ValueError("bounds_error must be 'raise', 'nan', 'warn', or 'suppress'")
 
     mask = bounds_error == "nan"
     if bounds_error in ("warn", "suppress"):
-        frequency = _prepare_input("frequency", frequency, mask=False, positive=True)
+        # The fit takes log10(frequency), so zero is excluded even here.
+        frequency = _prepare_input(
+            "frequency",
+            frequency,
+            mask=False,
+            lower=np.finfo(np.float64).smallest_subnormal,
+        )
     else:
         frequency = _prepare_input(
             "frequency", frequency, mask=mask, lower=1, upper=1000
@@ -122,11 +131,10 @@ def specific_attenuation(
     )
     if bounds_error == "warn" and np.size(result):
         frequencies = np.asarray(frequency)
-        if frequencies.min() >= 1 and frequencies.max() <= 1000:
-            return result
-        warnings.warn(
-            "Extrapolating P.838-3 outside the frequency range of 1 to 1000 GHz",
-            UserWarning,
-            stacklevel=2,
-        )
+        if frequencies.min() < 1 or frequencies.max() > 1000:
+            warnings.warn(
+                "Extrapolating P.838-3 outside the frequency range of 1 to 1000 GHz",
+                UserWarning,
+                stacklevel=2,
+            )
     return result

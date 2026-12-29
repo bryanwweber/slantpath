@@ -16,8 +16,8 @@ private so its implementation can evolve independently of the public API.
 
 ### Bounds handling
 
-Use four string modes for `bounds_error`. Reject booleans with `TypeError`
-and unknown strings with `ValueError`. Distinguish inputs
+Use four string modes for `bounds_error`. Reject any other value,
+including booleans, with `ValueError`. Distinguish inputs
 outside a recommendation’s stated range from inputs for which the calculation
 is physically or mathematically invalid.
 
@@ -35,6 +35,12 @@ requires a meaningful physical and mathematical domain. For P.838, positive
 frequencies outside 1–1000 GHz can be extrapolated. Zero and negative
 frequencies cannot enter the logarithmic fit. Warn once per call when
 extrapolating in `"warn"` mode.
+
+Keep recommendation limits in the caller so the same Zig equations can
+serve models with different applicability ranges and allow explicit
+extrapolation. The Python P.838 wrapper enforces 1–1000 GHz by default,
+while P.618 uses 1–55 GHz. The shared Zig coefficient fit checks only
+that frequency is finite and positive, as required by its logarithm.
 
 For example, 6% annual exceedance is outside the P.618 rain prediction
 range, while negative rainfall is physically invalid. Shape and type errors

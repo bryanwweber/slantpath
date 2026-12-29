@@ -27,7 +27,7 @@ Follow the [architecture](ARCHITECTURE.md) and use the
   probability grids, reversed and empty arrays, incompatible shapes,
   nonfinite values, and out-of-range inputs in all four modes. Verify
   warning behavior and invalid inputs in mixed batches. Check that boolean
-  `bounds_error` values raise `TypeError`.
+  `bounds_error` values raise `ValueError`.
 - [ ] Run all 64 cases in the [Zig validation fixture](src/zig/p618_rain.csv)
   through the public Python API once bound. Compare final dB losses with
   column U at relative tolerance 1e-12. Keep the workbook's P.837-7
