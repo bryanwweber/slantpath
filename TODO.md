@@ -16,6 +16,8 @@ additional code is worthwhile.
 - [ ] Compare each optimization against the [P.618 baselines](benchmarks/p618.md)
   on the same x86-64 and ARM64 machines. Repeat the public API and native
   Zig timings with the same inputs and build settings for each candidate.
+- [ ] Recheck the [scalar timing](benchmarks/p618.md#fixed-path-probability-reuse)
+  across repeated paired x86-64 runs when evaluating the next optimization.
 - [ ] Profile the remaining scalar workloads. Measure reuse of geometry
   across frequency sweeps and P.838 coefficients across fixed-frequency
   site grids. Keep the fused strided fallback.

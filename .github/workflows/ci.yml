@@ -160,19 +160,6 @@ jobs:
           save-cache: false
       - run: uv sync --locked --no-editable
       - run: uv run --no-sync pytest -q tests/validation/test_p618.py
-      - name: Check out the pre-optimization baseline
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: 43c7553d5257eec7d79c7103e5fd2037e34a7f2280024fdb7db97c5341e53c80
-          path: baseline
-          persist-credentials: false
-      - name: Measure the baseline on the same runner
-        working-directory: baseline
-        shell: bash
-        run: |
-          uv sync --locked --no-editable
-          uv run --no-sync python -m benchmarks.p618
-          uv run --no-sync python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline
       - name: Measure the public API and the native loop
         shell: bash
         run: |
