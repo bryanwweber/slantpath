@@ -14,10 +14,48 @@ Expose typed Python functions with named parameters. Document units, defaults,
 model limits, and how invalid inputs are handled. Keep the compiled extension
 private so its implementation can evolve independently of the public API.
 
-Raise `ValueError` by default when any input is nonfinite or outside the
-model's bounds. This keeps invalid links from going unnoticed in a batch.
-Callers can explicitly request partial results with `bounds_error=False`,
-which yields NaN at affected positions. Shape and type errors still raise.
+### Bounds handling
+
+Replace the boolean `bounds_error` parameter with four string modes.
+Use a single spelling for each mode while the API is still new. Distinguish inputs
+outside a recommendation’s stated range from inputs for which the calculation
+is physically or mathematically invalid.
+
+| Planned mode | Outside the recommendation’s range | Invalid or nonfinite input |
+| --- | --- | --- |
+| `"raise"` (default) | Raise `ValueError` | Raise `ValueError` |
+| `"nan"` | Return NaN at affected positions | Return NaN at affected positions |
+| `"warn"` | Extrapolate with a warning | Raise `ValueError` |
+| `"suppress"` | Extrapolate silently | Raise `ValueError` |
+
+**Open decision.** The invalid-input column is provisional. Before implementing
+these modes, revisit whether invalid or nonfinite inputs should behave the same
+way in every mode. In particular, consider whether a single invalid value
+should prevent callers from obtaining valid results elsewhere in a batch.
+
+For example, 6% annual exceedance is outside the P.618 rain prediction
+range, while negative rainfall is physically invalid. Shape and type errors
+always raise. Document each model’s limits so callers can judge whether
+extrapolation is useful.
+
+## Runtime data
+
+Follow [SatKit’s data utilities](https://satkit.dev/api/utils/) for the
+planned Python API. Let callers inspect and configure a per-user data
+directory and download the required files in advance. On first use, fetch
+only missing files required by the calculation. Never download on import.
+In offline mode, report any missing file and how to obtain it locally.
+
+Ship a data manifest in the wheel and source distribution so runtime
+downloads work without the repository’s ITU-R reference collection. For
+each required file, record the supported recommendation revision, source
+URL, and expected SHA-256 checksum. For files inside archives, include the
+member path at each level and identify which file the checksum covers.
+Verify the file against the manifest before caching it for reuse.
+
+Keep revision selection out of the public API for now. Explicit values
+such as rain height, station height, and rainfall rate take precedence
+individually and bypass the corresponding map lookups and downloads.
 
 ## Division of responsibilities
 
@@ -40,6 +78,9 @@ numerical tolerances.
 Process arrays in compiled loops without expanding broadcast inputs into
 full copies. Fuse calculations to limit temporary arrays. Use measurements
 to guide SIMD optimization while preserving behavior across array layouts.
+Compare explicit Zig `@Vector` code with an optimized baseline that already
+reuses invariant calculations. Keep a general strided fallback and require
+the same bounds behavior and numerical tolerances on every path.
 
 ## Distribution
 
@@ -82,8 +123,9 @@ the same source, so the release workflow relies on that prior validation and
 rebuilds, audits, and tests the distributions it will publish. Only a version
 tag push can publish to PyPI.
 
-See [TODO.md](TODO.md) for implementation tasks and the [README](README.md)
-for current development commands.
+See [ROADMAP.md](ROADMAP.md) for planned capabilities, [TODO.md](TODO.md)
+for implementation tasks, and the [README](README.md) for current development
+commands.
 
 ## API documentation
 

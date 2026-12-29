@@ -37,7 +37,8 @@ The [ITU-R catalog](itu-r/CATALOG.md) lists the available PDFs, model inputs,
 verification files, and known differences between model revisions and validation
 examples.
 
-See the [architecture principles](ARCHITECTURE.md) for the design and the
+See the [roadmap](ROADMAP.md) for planned capabilities, the
+[architecture principles](ARCHITECTURE.md) for the design, and the
 [implementation checklist](TODO.md) for planned work.
 
 ## Python development
