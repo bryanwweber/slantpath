@@ -174,3 +174,45 @@ jobs:
             uv run --no-sync python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline 2>&1
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check out main for paired measurements
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 43c7553d5257eec7d79c7103e5fd2037e34a7f2280024fdb7db97c5341e53c80
+          path: baseline
+          persist-credentials: false
+      - name: Repeat scalar and 16-frequency pairs in alternating order
+        shell: bash
+        run: |
+          (cd baseline && uv sync --locked --no-editable)
+          for root in baseline .; do
+            (
+              cd "$root"
+              sed -i '/const calls =/c\    const calls: usize = if (size == 1) 300000 else 20000;' benchmarks/p618.zig
+              sed -i '/^    for (\[_\]\[2\]usize/,/^    }$/c\    try measure(.frequency, 4, 4);' benchmarks/p618.zig
+              uv run --no-sync python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline
+            )
+          done
+          for i in {1..10}; do
+            order=(baseline .)
+            if (( i % 2 == 0 )); then order=(. baseline); fi
+            for root in "${order[@]}"; do
+              (
+                cd "$root"
+                echo "pair $i $root"
+                uv run --no-sync python - <<'PY'
+          from functools import partial
+          from statistics import median
+          from timeit import repeat
+          from itertools import islice
+          from benchmarks.p618 import cases, check_samples, sp
+          inputs = list(islice(cases(), 2))
+          for calls in (1000, 20000):
+              for name, args in inputs:
+                  f = partial(sp.rain_attenuation, *args)
+                  check_samples(args, f())
+                  print('api', name, calls, median(repeat(f, number=calls, repeat=5))*1e6/calls)
+          PY
+                uv run --no-sync python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline
+              )
+            done
+          done
