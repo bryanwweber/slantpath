@@ -12,12 +12,17 @@ from . import _core
 __all__ = ["rain_attenuation", "specific_attenuation"]
 
 
+# Parse the decimal endpoint directly. Promoting a float64 literal would
+# exclude valid longdouble values at and just above the lower limit.
+_MIN_TIME_PERCENTAGE = np.longdouble("0.001")
+
+
 def _prepare_input(
     name: str,
     value: ArrayLike,
     *,
     mask: bool,
-    lower: float = -inf,
+    lower: float | np.longdouble = -inf,
     upper: float = inf,
     lower_exclusive: bool = False,
     upper_exclusive: bool = False,
@@ -205,7 +210,7 @@ def rain_attenuation(
         "time_percentage",
         time_percentage,
         mask=mask,
-        lower=0 if extrapolate else 0.001,
+        lower=0 if extrapolate else _MIN_TIME_PERCENTAGE,
         lower_exclusive=extrapolate,
         upper=100 if extrapolate else 5,
     )
@@ -226,7 +231,7 @@ def rain_attenuation(
         if (
             frequencies.min() < 1
             or frequencies.max() > 55
-            or percentages.min() < 0.001
+            or percentages.min() < _MIN_TIME_PERCENTAGE
             or percentages.max() > 5
         ):
             warnings.warn(

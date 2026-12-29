@@ -130,3 +130,27 @@ def test_extrapolation(f, p) -> None:
     assert silent[1] != loss(
         frequency=np.clip(f, 1, 55), time_percentage=np.clip(p, 0.001, 5)
     )
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).nmant <= np.finfo(np.float64).nmant,
+    reason="long double has no extra precision",
+)
+def test_extended_precision_time_endpoint() -> None:
+    endpoint = np.longdouble("0.001")
+    valid = np.array([endpoint, np.nextafter(endpoint, np.inf)])
+    below = np.nextafter(endpoint, 0)
+    expected = loss(time_percentage=0.001)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for mode in ("raise", "nan", "warn", "suppress"):
+            np.testing.assert_equal(
+                loss(time_percentage=valid, bounds_error=mode), expected
+            )
+    with pytest.raises(ValueError, match="time_percentage"):
+        loss(time_percentage=below)
+    with pytest.warns(UserWarning, match="P.618-14"):
+        loss(time_percentage=below, bounds_error="warn")
+    np.testing.assert_equal(
+        loss(time_percentage=[below, endpoint], bounds_error="nan"), [np.nan, expected]
+    )
