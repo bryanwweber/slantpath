@@ -44,14 +44,28 @@ Omitting the new axis would give incompatible shapes `(2,)` and `(3,)`.
 
 A frequency of 1001 GHz exceeds the model limit. By default,
 [`specific_attenuation`](api.md) raises `ValueError` for the whole call.
-Pass `bounds_error=False` to keep the two valid results in place.
+Pass `bounds_error="nan"` to keep the two valid results in place.
 
 ```python exec="on" source="above" result="text"
 import slantpath as sp
 
-batch = sp.specific_attenuation([20, 1001, 30], 25, 35, 45, bounds_error=False)
+batch = sp.specific_attenuation([20, 1001, 30], 25, 35, 45, bounds_error="nan")
 print(batch.round(4))
 ```
 
-If an invalid frequency broadcasts across a whole row of a grid, every
+If an out-of-range frequency broadcasts across a whole row of a grid, every
 entry in that row becomes `NaN`.
+
+## Extrapolate beyond the model range
+
+Use `bounds_error="warn"` for a warning when a call extrapolates, or
+`"suppress"` for the same result without the warning. Predictions beyond
+1–1000 GHz fall outside the validated range of P.838-3. Both modes reject
+nonpositive frequencies, negative rainfall, and nonfinite inputs.
+
+```python exec="on" source="above" result="text"
+import slantpath as sp
+
+batch = sp.specific_attenuation([20, 1001, 30], 25, 35, 45, bounds_error="suppress")
+print(batch.round(4))
+```

@@ -16,22 +16,31 @@ private so its implementation can evolve independently of the public API.
 
 ### Bounds handling
 
-Replace the boolean `bounds_error` parameter with four string modes.
-Use a single spelling for each mode while the API is still new. Distinguish inputs
+Validate `bounds_error` by membership in the four supported string modes.
+Unknown modes and booleans raise `ValueError`. Distinguish inputs
 outside a recommendation’s stated range from inputs for which the calculation
 is physically or mathematically invalid.
 
-| Planned mode | Outside the recommendation’s range | Invalid or nonfinite input |
+| Mode | Outside the recommendation’s range | Invalid or nonfinite input |
 | --- | --- | --- |
 | `"raise"` (default) | Raise `ValueError` | Raise `ValueError` |
 | `"nan"` | Return NaN at affected positions | Return NaN at affected positions |
 | `"warn"` | Extrapolate with a warning | Raise `ValueError` |
 | `"suppress"` | Extrapolate silently | Raise `ValueError` |
 
-**Open decision.** The invalid-input column is provisional. Before implementing
-these modes, revisit whether invalid or nonfinite inputs should behave the same
-way in every mode. In particular, consider whether a single invalid value
-should prevent callers from obtaining valid results elsewhere in a batch.
+Only `"nan"` preserves valid positions in a mixed batch with invalid inputs.
+Callers processing incomplete grids can therefore keep usable results.
+The extrapolation modes still reject invalid inputs because extrapolation
+requires a meaningful physical and mathematical domain. For P.838, positive
+frequencies outside 1–1000 GHz can be extrapolated. Zero and negative
+frequencies cannot enter the logarithmic fit. Warn once per call when
+extrapolating in `"warn"` mode.
+
+Keep recommendation limits in the caller so the same Zig equations can
+serve models with different applicability ranges and allow explicit
+extrapolation. The Python P.838 wrapper enforces 1–1000 GHz by default,
+while P.618 uses 1–55 GHz. The shared Zig coefficient fit checks only
+that frequency is finite and positive, as required by its logarithm.
 
 For example, 6% annual exceedance is outside the P.618 rain prediction
 range, while negative rainfall is physically invalid. Shape and type errors

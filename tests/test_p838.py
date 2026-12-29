@@ -1,10 +1,12 @@
 """Public API, input validation, and ufunc layout tests for P.838-3."""
 
+import warnings
+
 import numpy as np
 import pytest
 
 import slantpath as sp
-from slantpath import _core
+from slantpath import _core, _prepare_input
 
 
 def test_scalar() -> None:
@@ -86,7 +88,7 @@ def test_bounds_error(name: str, value: float) -> None:
     args[index] = value
     with pytest.raises(ValueError, match=name):
         sp.specific_attenuation(*args)
-    assert np.isnan(sp.specific_attenuation(*args, bounds_error=False))
+    assert np.isnan(sp.specific_attenuation(*args, bounds_error="nan"))
 
 
 @pytest.mark.skipif(
@@ -99,14 +101,14 @@ def test_bounds_before_float64_underflow_and_overflow() -> None:
         sp.specific_attenuation(20, negative, 35, 45)
     with np.errstate(all="raise"):
         assert np.isnan(
-            sp.specific_attenuation(20, negative, 35, 45, bounds_error=False)
+            sp.specific_attenuation(20, negative, 35, 45, bounds_error="nan")
         )
     with pytest.raises(ValueError, match="elevation"):
         sp.specific_attenuation(20, 1, np.finfo(np.longdouble).max, 0)
     with np.errstate(all="raise"):
         assert np.isnan(
             sp.specific_attenuation(
-                20, 1, np.finfo(np.longdouble).max, 0, bounds_error=False
+                20, 1, np.finfo(np.longdouble).max, 0, bounds_error="nan"
             )
         )
 
@@ -121,8 +123,8 @@ def test_bounds_before_rounding() -> None:
     frequency = np.array([below, 20, above])[:, None]
     with pytest.raises(ValueError, match="frequency"):
         sp.specific_attenuation(frequency, 25, 35, 45)
-    assert np.isnan(sp.specific_attenuation(below, 25, 35, 45, bounds_error=False))
-    gamma = sp.specific_attenuation(frequency, [0, 25], 35, 45, bounds_error=False)
+    assert np.isnan(sp.specific_attenuation(below, 25, 35, 45, bounds_error="nan"))
+    gamma = sp.specific_attenuation(frequency, [0, 25], 35, 45, bounds_error="nan")
     np.testing.assert_equal(
         gamma,
         [
@@ -133,18 +135,126 @@ def test_bounds_before_rounding() -> None:
     )
 
 
-def test_bounds_flag_does_not_suppress_other_errors() -> None:
+@pytest.mark.parametrize("mode", [True, False, np.bool_(True), None, 1, "ignore"])
+def test_unknown_mode(mode) -> None:
+    with pytest.raises(ValueError, match="bounds_error"):
+        sp.specific_attenuation(20, 1, 0, 45, bounds_error=mode)
+
+
+def test_exclusive_endpoints() -> None:
+    values = [0, 1, 2]
+    np.testing.assert_equal(
+        _prepare_input("x", values, mask=True, lower=0, upper=2, lower_exclusive=True),
+        [np.nan, 1, 2],
+    )
+    np.testing.assert_equal(
+        _prepare_input("x", values, mask=True, lower=0, upper=2, upper_exclusive=True),
+        [0, 1, np.nan],
+    )
+    with pytest.raises(ValueError, match="greater than 0"):
+        _prepare_input("x", 0, mask=False, lower=0, lower_exclusive=True)
+    with pytest.raises(ValueError, match="less than 2"):
+        _prepare_input("x", values, mask=False, upper=2, upper_exclusive=True)
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(np.float64).maxexp,
+    reason="long double has the same range as float64",
+)
+def test_exclusive_bounds_after_narrowing() -> None:
+    smallest = np.longdouble(np.finfo(np.float64).smallest_subnormal)
+    rounds_to_zero = smallest / 4
+    rounds_to_positive = 3 * smallest / 4
+    with pytest.raises(ValueError, match="frequency must be greater than 0"):
+        sp.specific_attenuation(rounds_to_zero, 0, 35, 45, bounds_error="suppress")
+    assert (
+        sp.specific_attenuation(rounds_to_positive, 0, 35, 45, bounds_error="suppress")
+        == 0
+    )
+    np.testing.assert_equal(
+        _prepare_input(
+            "x",
+            [-rounds_to_zero, -rounds_to_positive],
+            mask=True,
+            upper=0,
+            upper_exclusive=True,
+        ),
+        [np.nan, -float(smallest)],
+    )
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
+def test_extrapolation_excludes_zero_frequency(dtype) -> None:
+    with pytest.raises(ValueError, match="frequency"):
+        sp.specific_attenuation(
+            np.array([0, 20], dtype=dtype), 0, 35, 45, bounds_error="suppress"
+        )
+    assert (
+        sp.specific_attenuation(
+            np.finfo(dtype).smallest_subnormal, 0, 35, 45, bounds_error="suppress"
+        )
+        == 0
+    )
+
+
+@pytest.mark.parametrize("mode", ["raise", "warn", "suppress"])
+@pytest.mark.parametrize(
+    ("index", "invalid"),
+    [(0, 0), (0, -1), (0, np.inf), (1, -1), (1, np.nan), (2, np.inf), (3, np.nan)],
+)
+def test_invalid_batch(mode, index, invalid) -> None:
+    args = [[20.0, 20.0], [25.0, 0.0], [35.0, 35.0], [45.0, 45.0]]
+    args[index][1] = invalid
+    name = ["frequency", "rainfall_rate", "elevation", "polarization"][index]
+    with pytest.raises(ValueError, match=name):
+        sp.specific_attenuation(*args, bounds_error=mode)
+    np.testing.assert_equal(
+        sp.specific_attenuation(*args, bounds_error="nan"),
+        [sp.specific_attenuation(20, 25, 35, 45), np.nan],
+    )
+
+
+@pytest.mark.parametrize("mode", ["raise", "warn", "suppress"])
+def test_scalar_outside_float64_range(mode) -> None:
+    frequency = 10**400
+    with pytest.raises(
+        ValueError, match=r'frequency.*too large for float64.*bounds_error="nan"'
+    ):
+        sp.specific_attenuation(frequency, 25, 35, 45, bounds_error=mode)
+    assert np.isnan(sp.specific_attenuation(frequency, 25, 35, 45, bounds_error="nan"))
+
+
+def test_extrapolation_warnings() -> None:
+    with pytest.warns(UserWarning, match="P.838-3") as caught:
+        result = sp.specific_attenuation(
+            [[0.9], [20], [1001]], [1, 25], 35, 45, bounds_error="warn"
+        )
+    assert len(caught) == 1
+    assert caught[0].filename == __file__
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        silent = sp.specific_attenuation(
+            [[0.9], [20], [1001]], [1, 25], 35, 45, bounds_error="suppress"
+        )
+        np.testing.assert_equal(result, silent)
+        sp.specific_attenuation([1, 1000], 25, 35, 45, bounds_error="warn")
+        sp.specific_attenuation(1001, [], 35, 45, bounds_error="warn")
+        with pytest.raises(ValueError, match="rainfall_rate"):
+            sp.specific_attenuation(1001, -1, 35, 45, bounds_error="warn")
+
+
+def test_nan_mode_does_not_suppress_other_errors() -> None:
     with pytest.raises(ValueError, match="broadcast"):
-        sp.specific_attenuation([0, 20], [1, 2, 3], 35, 45, bounds_error=False)
+        sp.specific_attenuation([0, 20], [1, 2, 3], 35, 45, bounds_error="nan")
     with pytest.raises(TypeError):
-        sp.specific_attenuation(20, 1j, 35, 45, bounds_error=False)
+        sp.specific_attenuation(20, 1j, 35, 45, bounds_error="nan")
 
 
 def test_invalid_grid() -> None:
     frequencies = np.array([[20.0], [1001.0]])
     with pytest.raises(ValueError, match="frequency"):
         sp.specific_attenuation(frequencies, [0, 5], 35, 45)
-    gamma = sp.specific_attenuation(frequencies, [0, 5], 35, 45, bounds_error=False)
+    gamma = sp.specific_attenuation(frequencies, [0, 5], 35, 45, bounds_error="nan")
     np.testing.assert_allclose(
         gamma,
         [[0, sp.specific_attenuation(20, 5, 35, 45)], [np.nan, np.nan]],
@@ -163,10 +273,10 @@ def test_invalid_positions() -> None:
             [1, 1, 0, -1, np.inf, 1, 1, 0],
             [0, 0, 0, 0, 0, np.inf, 0, 90],
             [0, 0, 0, 0, 0, 0, np.nan, 45],
-            bounds_error=False,
+            bounds_error="nan",
         )
     np.testing.assert_equal(gamma, [np.nan] * 7 + [0])
-    assert np.isnan(sp.specific_attenuation(0, [1, 2], 0, 0, bounds_error=False)).all()
+    assert np.isnan(sp.specific_attenuation(0, [1, 2], 0, 0, bounds_error="nan")).all()
 
 
 def test_mixed_strides() -> None:
@@ -192,5 +302,5 @@ def test_broadcast_link_with_strided_rain() -> None:
         storage[::2], sp.specific_attenuation(30, rain.copy(), 23, 10), rtol=1e-12
     )
     assert np.isnan(
-        sp.specific_attenuation(30, rain, np.nan, 10, bounds_error=False)
+        sp.specific_attenuation(30, rain, np.nan, 10, bounds_error="nan")
     ).all()

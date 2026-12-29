@@ -22,14 +22,21 @@ All four arguments are required. Real inputs follow NumPy broadcasting rules.
 Equal-length vectors give pairwise results. Scalars give a NumPy float64 and
 arrays give float64 results with the broadcast shape.
 
-By default, a single invalid input raises `ValueError` for the entire call.
-Frequency must be between 1 and 1000 GHz inclusive, rainfall rate must be
-nonnegative, and all inputs must be finite. Both angles can be signed.
-To keep valid results and get `NaN` at invalid positions, pass
-`bounds_error=False` explicitly.
+P.838-3 covers 1 to 1000 GHz inclusive. Both angles can be signed.
+Choose how to handle inputs outside the model range with `bounds_error`.
+
+- `"raise"` (default) raises `ValueError` for the entire call.
+- `"nan"` returns `NaN` at affected positions and keeps valid results.
+- `"warn"` extrapolates positive frequencies with one warning per call.
+- `"suppress"` extrapolates positive frequencies silently.
+
+Nonpositive frequencies, negative rain rates, and nonfinite inputs raise
+`ValueError` in every mode except `"nan"`, which masks them. Boolean
+options now raise `ValueError`. Replace `True` with `"raise"` and `False`
+with `"nan"`.
 
 ```python
-gamma = sp.specific_attenuation([20, 1001], 25, 35, 45, bounds_error=False)
+gamma = sp.specific_attenuation([20, 1001], 25, 35, 45, bounds_error="nan")
 assert np.isfinite(gamma[0]) and np.isnan(gamma[1])
 ```
 

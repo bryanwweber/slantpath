@@ -8,7 +8,8 @@ link budgets are outside the package scope.
 ## Current capability
 
 Slantpath computes specific rain attenuation in dB/km using ITU-R P.838-3. The Python
-API supports scalar and broadcast inputs through a compiled NumPy ufunc. The Zig core
+API supports scalar and broadcast inputs through a compiled NumPy ufunc.
+Callers can reject, mask, or extrapolate out-of-range frequencies. The Zig core
 also predicts annual rain loss in dB for a fixed path. The next step is to expose that
 calculation in Python. See [TODO.md](TODO.md) for the active checklist and
 [ARCHITECTURE.md](ARCHITECTURE.md) for implementation principles.
@@ -26,7 +27,7 @@ annual exceedance.
 
 The Zig tests check intermediate quantities and final losses against rows
 23–86 of the ITU workbook using its P.837-7 rainfall rates. Python bindings,
-bounds modes, and public API validation remain open.
+integration with the P.838 bounds modes, and public API validation remain open.
 
 **Performance checkpoint.** After validating P.618 and before adding map
 lookups, [benchmark the rain model](TODO.md#rain-model-performance) on
