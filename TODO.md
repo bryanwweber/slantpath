@@ -16,9 +16,12 @@ additional code is worthwhile.
 - [ ] Compare each optimization against the [P.618 baselines](benchmarks/p618.md)
   on the same x86-64 and ARM64 machines. Repeat the public API and native
   Zig timings with the same inputs and build settings for each candidate.
-- [ ] Profile loop fusion and reuse of invariant calculations, especially
-  attenuation at 0.01% across a probability sweep. Compare optimized scalar
-  code, compiler auto-vectorization, and an explicit Zig `@Vector` prototype.
+- [ ] Profile the remaining scalar workloads. Measure reuse of geometry
+  across frequency sweeps and P.838 coefficients across fixed-frequency
+  site grids. Keep the fused strided fallback.
+- [ ] Compare the best scalar implementation with compiler auto-vectorization
+  and an explicit Zig `@Vector` prototype, including fixed-path probability
+  sweeps that already reuse attenuation at 0.01%.
 - [ ] Check all paths against the same reference cases and bounds tests.
   Cover contiguous and broadcast inputs, scalar tails, and the general
   strided fallback.

@@ -102,6 +102,12 @@ Compare explicit Zig `@Vector` code with an optimized baseline that already
 reuses invariant calculations. Keep a general strided fallback and require
 the same bounds behavior and numerical tolerances on every path.
 
+For P.618 sweeps, prepare the path once per NumPy inner loop when all
+seven path inputs have zero stride. The attenuation at 0.01%, geometry
+and latitude adjustment are then constant. Validate each percentage
+separately, including on dry paths. Keep the scalar shortcut for zero
+attenuation so an optimized loop cannot evaluate the logarithm of zero.
+
 Use a dedicated benchmark matrix so timing coverage can grow independently
 of the Python compatibility matrix. Run the public API and the standalone
 Zig loop on the same native Linux x86-64 and ARM64 runners. Link both to

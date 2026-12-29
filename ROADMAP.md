@@ -27,7 +27,9 @@ for 99.99% availability using 0.01% annual exceedance.
 Zig tests check intermediate quantities and Python tests check final
 losses against all 64 fixed-path workbook cases with P.837-7 rainfall rates.
 
-**Performance checkpoint.** Before adding map lookups, compare the
+**Performance checkpoint.** Fixed-path probability sweeps reuse the
+attenuation at 0.01% across requested percentages. Before adding map
+lookups, compare the
 [rain model optimizations](TODO.md#rain-model-performance) with the baseline
 on x86-64 and ARM64. Measure the gains from reusing calculations across
 broadcast inputs and from explicit SIMD with Zig `@Vector`. Record the
