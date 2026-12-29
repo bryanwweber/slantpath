@@ -18,6 +18,10 @@ additional code is worthwhile.
   Zig timings with the same inputs and build settings for each candidate.
 - [ ] Recheck the [scalar timing](benchmarks/p618.md#fixed-path-probability-reuse)
   across repeated paired x86-64 runs when evaluating the next optimization.
+- [ ] Benchmark a smaller `PreparedPath` that retains only attenuation at
+  0.01%, sine of elevation and β below 1%. Compare release builds for
+  fixed-path sweeps and many paths at one percentage. Keep intermediate
+  values available for workbook validation.
 - [ ] Profile the remaining scalar workloads. Measure reuse of geometry
   across frequency sweeps and P.838 coefficients across fixed-frequency
   site grids. Keep the fused strided fallback.
