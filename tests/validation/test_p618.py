@@ -24,3 +24,21 @@ def test_fixed_paths() -> None:
     )
     # Same tolerance as Zig for workbook rounding and transcendental functions.
     np.testing.assert_allclose(losses, rows["attenuation"], rtol=1e-12)
+
+    # Regroup the same 64 references into 16 fixed-path probability sweeps.
+    path_fields = [
+        "frequency",
+        "elevation",
+        "polarization",
+        "latitude",
+        "station_height",
+        "rain_height",
+        "rainfall_rate_001",
+    ]
+    paths, groups = np.unique(rows[path_fields], return_inverse=True)
+    assert len(paths) == 16
+    for index, path in enumerate(paths):
+        sweep = rows[groups == index]
+        assert len(sweep) == 4
+        actual = sp.rain_attenuation(*path.tolist(), sweep["time_percentage"])
+        np.testing.assert_allclose(actual, sweep["attenuation"], rtol=1e-12)

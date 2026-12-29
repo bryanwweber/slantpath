@@ -156,3 +156,40 @@ def test_float64_time_endpoint() -> None:
     np.testing.assert_equal(
         loss(time_percentage=[below, endpoint], bounds_error="nan"), [np.nan, expected]
     )
+
+
+@pytest.mark.parametrize("rate", [0, 30])
+def test_fixed_path_masked_percentages(rate) -> None:
+    percentages = [0.001, np.nan, 0, 0.01, 0.1, 1, 5, 6]
+    with np.errstate(all="raise"):
+        actual = loss(
+            rainfall_rate_001=rate, time_percentage=percentages, bounds_error="nan"
+        )
+        expected = [
+            loss(rainfall_rate_001=rate, time_percentage=p, bounds_error="nan")
+            for p in percentages
+        ]
+        np.testing.assert_allclose(actual, expected, rtol=1e-12)
+        assert np.isnan(
+            loss(latitude=91, time_percentage=percentages, bounds_error="nan")
+        ).all()
+
+
+def test_strided_probability_sweep() -> None:
+    percentages = np.geomspace(0.001, 5, 35)[::-2]
+    storage = np.full(2 * percentages.size, -1.0)
+    _core.rain_attenuation(20, 35, 45, -25, 0.5, 5, 30, percentages, out=storage[::-2])
+    expected = [loss(time_percentage=p) for p in percentages]
+    np.testing.assert_allclose(storage[::-2], expected, rtol=1e-12)
+    np.testing.assert_equal(storage[::2], -1)
+
+
+def test_probability_sweep_extrapolation() -> None:
+    percentages = [0.0009, 0.01, 0.999, 1, 6]
+    with pytest.raises(ValueError, match="time_percentage"):
+        loss(time_percentage=percentages)
+    with pytest.warns(UserWarning, match="time_percentage") as caught:
+        actual = loss(time_percentage=percentages, bounds_error="warn")
+    assert len(caught) == 1
+    expected = [loss(time_percentage=p, bounds_error="suppress") for p in percentages]
+    np.testing.assert_allclose(actual, expected, rtol=1e-12)
