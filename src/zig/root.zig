@@ -44,6 +44,10 @@ fn pathAt(args: [*]const [*]u8, strides: [*]const isize, i: usize) p618.Path {
 export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const isize) void {
     if (count <= 0) return;
     const n: usize = @intCast(count);
+    var shared: p618.SharedTerms = .{
+        .fixed_frequency = n > 1 and strides[0] == 0,
+        .fixed_percentage = n > 1 and strides[7] == 0,
+    };
     var first: usize = 0;
     // Only the exceedance percentage may vary within this inner loop.
     if (n > 1 and std.mem.allEqual(isize, strides[0..7], 0)) {
@@ -52,12 +56,12 @@ export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const i
             element(args[8], strides[8], first).* = std.math.nan(f64);
         }
         if (first == n) return;
-        const fixed = pathAt(args, strides, first).prepare();
+        const fixed = pathAt(args, strides, first).prepare(&shared);
         // Keep zero loss on the scalar shortcut so the optimizer cannot hoist
         // log(0) above the loop and signal a NumPy floating-point error.
         if (fixed != null and fixed.?.base.attenuation_001 != 0) {
             for (first..n) |i| {
-                const result = fixed.?.predict(element(args[7], strides[7], i).*);
+                const result = fixed.?.predict(element(args[7], strides[7], i).*, &shared);
                 element(args[8], strides[8], i).* = if (result) |r| r.attenuation else std.math.nan(f64);
             }
             return;
@@ -65,7 +69,7 @@ export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const i
     }
     for (first..n) |i| {
         const path = pathAt(args, strides, i);
-        const result = path.predict(element(args[7], strides[7], i).*);
+        const result = path.predictWith(element(args[7], strides[7], i).*, &shared);
         element(args[8], strides[8], i).* = if (result) |r| r.attenuation else std.math.nan(f64);
     }
 }
