@@ -16,8 +16,9 @@ additional code is worthwhile.
 - [ ] Compare each optimization against the [P.618 baselines](benchmarks/p618.md)
   on the same x86-64 and ARM64 machines. Repeat the public API and native
   Zig timings with the same inputs and build settings for each candidate.
-- [ ] Test longer timing rounds for scalar and small batches to investigate
-  the [short-run discrepancies](benchmarks/p618.md#decision-and-limitations).
+- [ ] Investigate [ARM64 native timings](benchmarks/p618.md#local-x86-64-short-calls)
+  for scalar and 16-frequency inputs. Recheck API timings with the shared
+  type tuple and longer rounds. Repeat the 256-frequency comparison on x86-64.
 - [ ] Add permanent benchmark coverage for varying paths at one or a few
   percentages, including cases where every path has a different frequency.
 - [ ] Measure reuse of geometry across frequency sweeps. Keep the fused
