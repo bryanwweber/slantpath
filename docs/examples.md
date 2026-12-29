@@ -1,7 +1,7 @@
 # Examples
 
 These examples use a 35° elevation and circular polarization (45° tilt).
-The first example gives rain loss in dB. The others give specific loss in dB/km.
+The first two examples give rain loss in dB. The others give specific loss in dB/km.
 Run each example independently after [installing slantpath](index.md#installation).
 
 ## Estimate rain fade margins by availability
@@ -36,6 +36,43 @@ print(loss.round(2))
 
 The last column gives the rain fade margin for 99.99% availability.
 Other atmospheric losses require separate modelling.
+
+## Site rainfall and availability
+
+Suppose the one-minute rainfall rate exceeded for 0.01% of the year is
+30 mm/h at one site and 60 mm/h at a wetter site. Keep the link geometry
+and rain height identical to isolate the effect of the rainfall rate.
+
+- **Across a row**, keep the site’s `rainfall_rate_001` fixed. Change
+  `time_percentage` from 0.1 to 0.01 to raise the availability target
+  from 99.9% to 99.99%.
+- **Down a column**, keep the availability target fixed. Change
+  `rainfall_rate_001` to see how the wetter site affects the rain margin.
+
+```python exec="on" source="above" result="text"
+import numpy as np
+import slantpath as sp
+
+rates = np.array([30, 60])
+loss = sp.rain_attenuation(
+    frequency=20,
+    elevation=35,
+    polarization=45,
+    latitude=-25,
+    station_height=0.5,
+    rain_height=5,
+    rainfall_rate_001=rates[:, None],
+    time_percentage=[0.1, 0.01],
+)
+print("Site rate     99.9%    99.99%")
+for rate, (a, b) in zip(rates, loss, strict=True):
+    print(f"{rate} mm/h    {a:5.2f} dB  {b:5.2f} dB")
+```
+
+At the 30 mm/h site, increasing the availability target raises the margin
+from 7.33 to 19.18 dB. Keeping 99.99% availability and switching to the
+60 mm/h site raises it from 19.18 to 29.37 dB. Both sites use the rainfall
+statistic for 0.01% of the year, even in the 99.9% column.
 
 ## Compare two links
 

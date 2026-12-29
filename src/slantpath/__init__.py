@@ -101,11 +101,12 @@ def rain_attenuation(
         station_height: Station height in km above mean sea level.
         rain_height: Rain height in km above mean sea level.
         rainfall_rate_001: Nonnegative one-minute rainfall rate in mm/h
-            exceeded for 0.01% of an average year. Keep this statistic fixed
-            when varying the requested exceedance percentage.
+            exceeded for 0.01% of an average year at the site. For example,
+            if this rate is 30 mm/h, use 30 for both a 99.9% and a 99.99%
+            availability target.
         time_percentage: Percentage of an average year for which the loss
-            is exceeded, from 0.001 to 5 inclusive. The 50% upper limit in
-            §2.5 applies to combined attenuation.
+            is exceeded, from 0.001 to 5 inclusive. Use 0.1 for 99.9%
+            availability or 0.01 for 99.99% availability.
         bounds_error: `"raise"` (default) rejects inputs outside the limits.
             `"nan"` masks affected results. `"warn"` and `"suppress"` allow
             extrapolation to positive frequencies and percentages above 0
