@@ -15,8 +15,15 @@ pub const Path = struct {
     /// Annual exceedance in percent. Callers enforce the recommendation
     /// limits. Reject invalid inputs before either zero-loss shortcut.
     pub fn predict(self: Path, p: f64) ?Prediction {
+        if (!validPercentage(p)) return null;
+        const prepared = self.prepare() orelse return null;
+        return prepared.predict(p);
+    }
+
+    /// Steps 1–9 and the terms of Step 10 shared by all percentages.
+    pub fn prepare(self: Path) ?PreparedPath {
         const f = self.frequency;
-        if (!math.isFinite(f) or f <= 0 or !(p > 0 and p <= 100)) return null;
+        if (!math.isFinite(f) or f <= 0) return null;
         if (!(self.elevation >= 0 and self.elevation <= 90 and @abs(self.latitude) <= 90) or
             !math.isFinite(self.polarization) or !math.isFinite(self.station_height) or
             !math.isFinite(self.rain_height) or !math.isFinite(self.rainfall_rate_001) or
@@ -47,28 +54,48 @@ pub const Path = struct {
         const vertical = 1 / (1 + @sqrt(sin) * (31 * (1 - @exp(-self.elevation / (1 + chi))) *
             @sqrt(length * gamma) / (f * f) - 0.45));
 
-        // Steps 8–10. Avoid log(0) if specific attenuation underflows.
         const effective = length * vertical;
         const a001 = gamma * effective;
-        const beta = if (p >= 1 or chi == 0) 0 else if (self.elevation >= 25)
+        const beta = if (chi == 0) 0 else if (self.elevation >= 25)
             0.005 * chi
         else
             0.005 * chi + 1.8 - 4.25 * sin;
-        const attenuation = if (p == 0.01 or a001 == 0) a001 else blk: {
-            const exponent = 0.655 + 0.033 * @log(p) - 0.045 * @log(a001) - beta * (1 - p) * sin;
+        return .{
+            .base = .{
+                .slant = slant,
+                .horizontal = horizontal,
+                .specific = gamma,
+                .reduction = reduction,
+                .vertical = vertical,
+                .effective = effective,
+                .attenuation_001 = a001,
+            },
+            .sin = sin,
+            .beta_below_one = beta,
+        };
+    }
+};
+
+fn validPercentage(p: f64) bool {
+    return p > 0 and p <= 100;
+}
+
+pub const PreparedPath = struct {
+    base: Prediction = .{},
+    sin: f64 = 0,
+    beta_below_one: f64 = 0,
+
+    /// Step 10. Validate each percentage even for a dry path.
+    pub fn predict(self: PreparedPath, p: f64) ?Prediction {
+        if (!validPercentage(p)) return null;
+        var result = self.base;
+        const a001 = result.attenuation_001;
+        result.beta = if (p >= 1) 0 else self.beta_below_one;
+        result.attenuation = if (p == 0.01 or a001 == 0) a001 else blk: {
+            const exponent = 0.655 + 0.033 * @log(p) - 0.045 * @log(a001) - result.beta * (1 - p) * self.sin;
             break :blk a001 * @exp(-exponent * @log(p / 0.01));
         };
-        return .{
-            .slant = slant,
-            .horizontal = horizontal,
-            .specific = gamma,
-            .reduction = reduction,
-            .vertical = vertical,
-            .effective = effective,
-            .attenuation_001 = a001,
-            .beta = beta,
-            .attenuation = attenuation,
-        };
+        return result;
     }
 };
 
