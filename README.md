@@ -88,7 +88,7 @@ repository root with a C compiler and Python development headers available, run
 ```sh
 uv sync --locked --no-build-isolation-package slantpath
 uv run --locked python-zig build test
-uv run --locked python-zig fmt --check build.zig src/zig
+uv run --locked python-zig fmt --check build.zig src/zig benchmarks
 uv run --locked pytest
 uv run --locked ruff check
 uv run --locked ruff format --check
@@ -110,6 +110,30 @@ relative errors against NumPy. Tests use a relative tolerance of `1e-12`
 with zero absolute tolerance for the equations. The Zig tests also compare
 coefficients with Table 5 to the precision printed in P.838-3.
 
+Run `uv run --locked python -m benchmarks.p618` to time the public rain
+prediction API. Each layout gets one warm-up call, then five timed rounds.
+The table reports the median time per call and millions of links per second.
+Input setup and accuracy checks are outside the timer. The measured call
+includes input validation, broadcasting, allocation, and native computation.
+
+Compare frequency sweeps, probability sweeps, the same probabilities with
+a negative stride of two elements, and grids of stations by elevation.
+The maximum relative error compares up to 17 evenly spaced results per
+layout with scalar calls. Run the validation tests above for the independent
+workbook comparison.
+
+On Linux, run the same layouts through the native Zig loop with
+
+```sh
+uv run --locked python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline
+```
+
+The timer covers calls to the compiled loop with preallocated inputs and
+outputs. A site grid calls the loop once per station. The Linux x86-64
+and ARM64 benchmark jobs run both measurements and publish their medians
+in the CI summaries. See the [baseline results](benchmarks/p618.md).
+Shared runner timings are indicative and can vary.
+
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 
 The Python package lives in `src/slantpath/`. The wheel and source archive in
@@ -120,6 +144,7 @@ PATH, `zig build test` also runs the numerical tests independently of Python.
 
 Run the sync command above before the first `uv run`. Editable installs need
 the development environment's build tools so Meson can rebuild on import.
+List each new Zig module in `depend_files` in `meson.build` so Ninja tracks edits.
 If an earlier sync used temporary tools, repeat the command with
 `--reinstall-package slantpath`. Standard builds and
 `uv sync --locked --no-dev --no-editable` use isolated build environments.

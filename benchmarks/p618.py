@@ -1,0 +1,94 @@
+"""Measure fixed-path rain prediction through the public Python API."""
+
+import platform
+from collections.abc import Iterator
+from functools import partial
+from statistics import median
+from timeit import repeat
+
+import numpy as np
+from numpy.typing import ArrayLike
+
+import slantpath as sp
+
+type Inputs = tuple[
+    ArrayLike,
+    ArrayLike,
+    ArrayLike,
+    ArrayLike,
+    ArrayLike,
+    ArrayLike,
+    ArrayLike,
+    ArrayLike,
+]
+
+# Shape each site grid so the same number of links is timed in every layout.
+SHAPES = ((4, 4), (8, 8), (16, 16), (100, 1000), (1000, 1000))
+
+
+def cases() -> Iterator[tuple[str, Inputs]]:
+    """Yield inputs in rain_attenuation argument order, outside the timed loop."""
+    path = (35.0, 45.0, -25.0, 0.5, 5.0, 30.0)
+    yield "scalar", (20.0, *path, 0.1)
+    for rows, cols in SHAPES:
+        size = rows * cols
+        yield "frequency", (np.linspace(1, 55, size), *path, 0.1)
+        percentages = np.geomspace(0.001, 5, size)
+        yield "probability", (20.0, *path, percentages)
+        # Preserve values and order while changing only the memory layout.
+        strided = np.empty(2 * size)[::-2]
+        strided[:] = percentages
+        yield "strided", (20.0, *path, strided)
+        # One station per row and a common set of elevations per station.
+        yield (
+            "site grid",
+            (
+                20.0,
+                np.linspace(1, 90, cols),
+                45.0,
+                np.linspace(-60, 60, rows).reshape(rows, 1),
+                np.linspace(0, 2, rows).reshape(rows, 1),
+                5.0,
+                np.linspace(10, 100, rows).reshape(rows, 1),
+                0.1,
+            ),
+        )
+
+
+def check_samples(inputs: Inputs, result: ArrayLike) -> float:
+    """Compare up to 17 evenly spaced results with scalar calls."""
+    values = np.asarray(result)
+    arrays = np.broadcast_arrays(*inputs)
+    if values.shape != arrays[0].shape:
+        raise ValueError("Unexpected rain loss shape")
+    # All cases have positive rainfall and stations below the rain layer.
+    if not np.isfinite(values).all() or values.min() <= 0:
+        raise ValueError("Expected finite, positive rain loss")
+    positions = np.linspace(0, values.size - 1, min(17, values.size), dtype=int)
+    expected = np.array(
+        [sp.rain_attenuation(*(float(a.flat[i]) for a in arrays)) for i in positions]
+    )
+    actual = values.flat[positions]
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
+    return float(np.max(np.abs(actual - expected) / expected))
+
+
+def benchmark() -> None:
+    print(
+        f"{platform.system()} {platform.machine()}, Python {platform.python_version()}, NumPy {np.__version__}"
+    )
+    print("layout          links  calls   us/call   Mlinks/s   max rel error")
+    for layout, inputs in cases():
+        predict = partial(sp.rain_attenuation, *inputs)
+        result = predict()
+        error = check_samples(inputs, result)
+        size = np.size(result)
+        calls = min(1000, max(1, 100_000 // size))
+        seconds = median(repeat(predict, number=calls, repeat=5)) / calls
+        print(
+            f"{layout:<12} {size:>8} {calls:>6} {seconds * 1e6:>9.2f} {size / seconds / 1e6:>10.3f} {error:>15.2e}"
+        )
+
+
+if __name__ == "__main__":
+    benchmark()
