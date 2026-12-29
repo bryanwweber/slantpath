@@ -28,6 +28,18 @@ additional code is worthwhile.
   baseline without explicit SIMD on representative large workloads, with
   no meaningful regression for scalar calls or small batches.
 
+## Validation results page
+
+- [ ] Generate a [validation page](ROADMAP.md#2-publish-validation-results)
+  from the same cases used by the numerical tests. Distinguish the P.838-3
+  NumPy reference from the 64 P.618-14 ITU workbook cases. Identify the
+  workbook revision and its P.837-7 rainfall rates.
+- [ ] Report case counts, tolerances, and maximum absolute and relative
+  errors. Show how zero reference values are handled and how to reproduce
+  the results locally.
+- [ ] Link the page from the documentation navigation and verify that the
+  strict build reproduces the results from the installed package.
+
 ## Runtime data before geographic interpolation
 
 - [ ] Package a runtime manifest of source URLs, archive members, and SHA-256
