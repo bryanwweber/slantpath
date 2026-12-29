@@ -18,19 +18,11 @@ Follow the [architecture](ARCHITECTURE.md) and use the
 - [ ] Revisit whether invalid and nonfinite inputs should behave consistently
   across all bounds modes. Consider mixed batches and record the decision
   in [Bounds handling](ARCHITECTURE.md#bounds-handling) before implementation.
-- [ ] Implement the [bounds modes](ARCHITECTURE.md#bounds-handling) for
-  P.838 and P.618. Replace boolean `bounds_error` values with strings in
-  the P.838 API, tests, README, and examples. Default to `"raise"`.
-  Separate applicability checks from invalid input checks
-  in Python and Zig so explicit extrapolation reaches the equations.
-- [ ] Implement [P.618-14 §2.2.1.1](itu-r/pdf/P.618-14-202308-I.pdf) in
-  `src/zig/p618.zig`. Compute slant length and horizontal projection, reuse
-  P.838-3, apply horizontal and vertical adjustments, and derive effective
-  path length, attenuation at 0.01%, and attenuation at the requested
-  percentage in dB.
-- [ ] Add Zig tests for both geometry branches around 5°, zenith, zero
-  rainfall, stations at or above rain height, and the latitude, elevation,
-  and probability branches in the extrapolation. Check model endpoints.
+- [ ] Implement the [bounds modes](ARCHITECTURE.md#bounds-handling) for P.838 and P.618.
+      Replace boolean `bounds_error` values with strings in the P.838 API, tests,
+      README, and examples. Default to `"raise"`. Split the current P.618 Zig domain
+      guard and separate applicability checks from invalid input checks in both models
+      so explicit extrapolation reaches the equations.
 - [ ] Register a private NumPy ufunc through the C bindings and expose the
   typed Python wrapper. Preserve float64 scalar and array returns, signed
   strides, and broadcasting.
@@ -39,13 +31,10 @@ Follow the [architecture](ARCHITECTURE.md) and use the
   nonfinite values, and out-of-range inputs in all four modes. Verify
   warning behavior and invalid inputs in mixed batches. Check that boolean
   `bounds_error` values raise `TypeError`.
-- [ ] Validate all 64 cases in the
-  [ITU workbook](itu-r/validation/CG-3M3J-13-ValEx-Rev8.3.1.xlsx) sheet
-  `P.618-14 A_Rain`, rows 23–86. Use the exact worksheet rainfall rates
-  (P.837-7), heights, and elevation angles. Check intermediate quantities
-  and final attenuation with documented tolerances. Record revisions and
-  provenance in the tests. Keep P.837-8 map validation separate as explained
-  in the [catalog](itu-r/CATALOG.md).
+- [ ] Run all 64 cases in the [Zig validation fixture](src/zig/p618_rain.csv)
+  through the public Python API once bound. Compare final dB losses with
+  column U at relative tolerance 1e-12. Keep the workbook's P.837-7
+  rainfall rates separate from future P.837-8 map validation.
 - [ ] Add an executable frequency by availability example and API reference.
   Show how 99.99% availability corresponds to 0.01% exceedance for rain
   alone. Run the Zig and Python suites and strict documentation build.

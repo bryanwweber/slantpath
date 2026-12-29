@@ -138,3 +138,33 @@ test "frequency and probability endpoints and Step 10 thresholds" {
     path.frequency = 56;
     try std.testing.expect(path.predict(1) == null);
 }
+
+test "ITU CG-3M3J-13-ValEx-Rev8.3.1.xlsx, P.618-14 A_Rain, rows 23–86" {
+    // Cached numeric cells C and F–U in worksheet order, round-tripped
+    // through float64. Retain P.837-7 rates and the worksheet geometry.
+    var lines = std.mem.tokenizeAny(u8, @embedFile("p618_rain.csv"), "\r\n");
+    _ = lines.next().?;
+    for (23..87) |row| {
+        var cells = std.mem.splitScalar(u8, lines.next().?, ',');
+        var values: [17]f64 = undefined;
+        for (&values) |*value| value.* = try std.fmt.parseFloat(f64, cells.next().?);
+        try std.testing.expect(cells.next() == null);
+        const path: Path = .{
+            .latitude = values[0],
+            .station_height = values[1],
+            .frequency = values[2],
+            .elevation = values[3],
+            .polarization = values[4],
+            .rain_height = values[6],
+            .rainfall_rate_001 = values[7],
+        };
+        const result = path.predict(values[5]).?;
+        // Columns M–U. Allow for workbook rounding and differences in
+        // transcendental functions, including cancellation in P.838 Table 4.
+        inline for (std.meta.fields(Prediction), values[8..]) |field, expected| {
+            errdefer std.debug.print("worksheet row {d}, {s}\n", .{ row, field.name });
+            try std.testing.expectApproxEqRel(expected, @field(result, field.name), 1e-12);
+        }
+    }
+    try std.testing.expect(lines.next() == null);
+}
