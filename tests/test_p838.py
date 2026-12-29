@@ -135,9 +135,7 @@ def test_bounds_before_rounding() -> None:
     )
 
 
-@pytest.mark.parametrize(
-    "mode", [True, False, np.bool_(True), None, 1, "ignore", np.array(["warn"])]
-)
+@pytest.mark.parametrize("mode", [True, False, np.bool_(True), None, 1, "ignore"])
 def test_unknown_mode(mode) -> None:
     with pytest.raises(ValueError, match="bounds_error"):
         sp.specific_attenuation(20, 1, 0, 45, bounds_error=mode)

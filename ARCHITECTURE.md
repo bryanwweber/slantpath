@@ -16,8 +16,8 @@ private so its implementation can evolve independently of the public API.
 
 ### Bounds handling
 
-Use four string modes for `bounds_error`. Reject any other value,
-including booleans, with `ValueError`. Distinguish inputs
+Validate `bounds_error` by membership in the four supported string modes.
+Unknown modes and booleans raise `ValueError`. Distinguish inputs
 outside a recommendation’s stated range from inputs for which the calculation
 is physically or mathematically invalid.
 

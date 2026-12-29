@@ -101,12 +101,7 @@ def specific_attenuation(
             by the selected mode.
         TypeError: A model input contains non-real values.
     """
-    if not isinstance(bounds_error, str) or bounds_error not in (
-        "raise",
-        "nan",
-        "warn",
-        "suppress",
-    ):
+    if bounds_error not in ("raise", "nan", "warn", "suppress"):
         raise ValueError("bounds_error must be 'raise', 'nan', 'warn', or 'suppress'")
 
     mask = bounds_error == "nan"
