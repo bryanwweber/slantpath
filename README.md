@@ -110,6 +110,19 @@ relative errors against NumPy. Tests use a relative tolerance of `1e-12`
 with zero absolute tolerance for the equations. The Zig tests also compare
 coefficients with Table 5 to the precision printed in P.838-3.
 
+Run `uv run --locked python -m benchmarks.p618` to time the public rain
+prediction API. Each layout gets one warm-up call, then five timed rounds.
+The table reports the median time per call and millions of links per second.
+Input setup and accuracy checks are outside the timer. The measured call
+includes input validation, broadcasting, allocation, and native computation.
+
+Compare frequency sweeps, probability sweeps, the same probabilities with
+a negative stride of two elements, and grids of stations by elevation.
+The maximum relative error compares up to 17 evenly spaced results per
+layout with scalar calls. Run the validation tests above for the independent
+workbook comparison. The Linux Python 3.15 jobs report these timings in
+their CI summaries. Shared runner timings are indicative and can vary.
+
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 
 The Python package lives in `src/slantpath/`. The wheel and source archive in
@@ -120,6 +133,8 @@ PATH, `zig build test` also runs the numerical tests independently of Python.
 
 Run the sync command above before the first `uv run`. Editable installs need
 the development environment's build tools so Meson can rebuild on import.
+The Zig build writes a Ninja dependency file that tracks modules and
+subdirectories under `src/zig/`.
 If an earlier sync used temporary tools, repeat the command with
 `--reinstall-package slantpath`. Standard builds and
 `uv sync --locked --no-dev --no-editable` use isolated build environments.

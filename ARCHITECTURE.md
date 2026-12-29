@@ -102,6 +102,11 @@ Compare explicit Zig `@Vector` code with an optimized baseline that already
 reuses invariant calculations. Keep a general strided fallback and require
 the same bounds behavior and numerical tolerances on every path.
 
+Measure public API latency and throughput on the native Linux x86-64 and
+ARM64 runners after numerical validation. Check sampled results against
+scalar calls outside the timed region. Report medians without enforcing a
+timing threshold in CI because shared runner performance varies.
+
 ## Distribution
 
 Keep the ITU-R reference collection separate from the installable package.

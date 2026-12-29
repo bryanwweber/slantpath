@@ -13,10 +13,9 @@ For P.838 on Linux x86-64, a four-lane prototype reduced the time for
 gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
-- [ ] Benchmark P.618 on x86-64 and ARM64 for scalar calls, batches of
-  16–256 links, and batches of 100,000–1,000,000 links. Include frequency
-  sweeps at fixed geometry, probability sweeps at fixed frequency and
-  geometry, and grids with varying site parameters.
+- [ ] Compare each optimization against the [P.618 baseline](benchmarks/p618.py)
+  on the same x86-64 and ARM64 machines. Repeat the scalar, small-batch,
+  and large-batch runs with identical inputs and build settings.
 - [ ] Profile loop fusion and reuse of invariant calculations, especially
   attenuation at 0.01% across a probability sweep. Compare optimized scalar
   code, compiler auto-vectorization, and an explicit Zig `@Vector` prototype.
