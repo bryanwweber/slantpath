@@ -1,9 +1,9 @@
 # Slantpath roadmap
 
-Slantpath aims to compute Earth–space RF link budgets for individual paths
-and grids of sites, frequencies, and availability targets. Each propagation
-model should remain usable on its own so engineers can combine predictions
-with measured site data and equipment specifications.
+Slantpath implements ITU-R propagation recommendations for Earth–space
+paths. Callers supply link geometry and can provide local environmental
+measurements. Orbit calculations, free-space path loss, and equipment
+link budgets are outside the package scope.
 
 ## Current capability
 
@@ -30,7 +30,14 @@ x86-64 and ARM64. Measure the gains from reusing calculations across
 broadcast inputs and from explicit SIMD with Zig `@Vector`. Record the
 decision even if the scalar implementation remains the best choice.
 
-### 2. Derive environmental inputs from site coordinates
+### 2. Provide ITU-R data at runtime
+
+Design a [runtime data API](ARCHITECTURE.md#runtime-data) before adding map
+lookups. Support first-use downloads, advance downloads for offline use,
+and a configurable data directory. Each model uses the files for its
+supported recommendation revision. Start with the P.839-4 freezing level map.
+
+### 3. Derive environmental inputs from site coordinates
 
 Start with shared interpolation routines guided by P.1144-13 and each
 recommendation's grid conventions. Add P.839-4 rain height, the precomputed
@@ -38,13 +45,6 @@ P.837-8 rainfall map, then P.1511-3 terrain height for stations of unknown
 altitude. Keep explicit inputs available as overrides. Document how users
 obtain and cache datasets and how to reproduce a calculation by map revision.
 See the [ITU-R catalog](itu-r/CATALOG.md) for sources and validation caveats.
-
-### 3. Compute path geometry and free-space loss
-
-Derive elevation, azimuth, and slant range from station and satellite
-positions. Use range and frequency to compute free-space path loss and
-establish a baseline for the link budget. Define how to handle satellites
-below the horizon.
 
 ### 4. Predict gaseous attenuation
 
@@ -65,21 +65,15 @@ Account for antenna aperture and efficiency when estimating fade depth.
 ### 7. Combine atmospheric losses
 
 Apply P.618-14 §2.5 to rain, gas, cloud, and scintillation predictions.
-The components have different exceedance statistics, so use the prescribed
-combination rules and check each model's limits. Validate the total against
-the ITU workbook with consistent input revisions.
+For annual exceedance from 0.001% through 5%, equation (65) includes rain.
+Above 5% through 50%, equation (66) omits rain. Apply the 5% floor for
+cloud and gas statistics in equations (67) and (68). Validate the total
+against the ITU workbook with consistent input revisions.
 
-### 8. Compute a complete RF link budget
+### 8. Implement additional P.618 methods
 
-Combine transmit power, antenna gains, system losses, propagation losses,
-and receiver noise temperature. Report EIRP, G/T, carrier-to-noise density
-ratio (C/N₀), energy per bit to noise density ratio (Eb/N₀), and margin
-against a specified receiver requirement. Allow measured losses to replace
-individual predictions.
-
-### 9. Extend coverage to advanced link designs
-
-Add time-varying non-geostationary path statistics, site diversity, and
+Use caller-supplied elevation statistics for non-geostationary paths.
+Implement the P.618 methods for site diversity and
 cross-polarization discrimination. Validate each extension against the
 corresponding P.618 examples.
 
@@ -87,7 +81,6 @@ corresponding P.618 examples.
 
 | After milestone | What to measure |
 | --- | --- |
-| 2. Geographic inputs | Interpolation throughput, memory locality, and dataset caching |
+| 3. Geographic inputs | Interpolation throughput, memory locality, and dataset caching |
 | 4. Gases | Vectorization across frequencies and atmospheric parameters |
 | 7. Combined losses | End-to-end throughput and temporary allocations across models |
-| 8. Link budget | Scaling on representative link budgets and large site grids |

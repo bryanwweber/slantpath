@@ -12,8 +12,14 @@ Follow the [architecture](ARCHITECTURE.md) and use the
   latitude (degrees), station and rain heights (km above mean sea level),
   `rainfall_rate_001` (mm/h), and `time_percentage` (annual exceedance in
   percent). Distinguish the fixed one-minute rain statistic at 0.01% from
-  the requested exceedance percentage. Limit frequency to 1–55 GHz and
-  exceedance to 0.001–5%.
+  the requested exceedance percentage. Document the 1–55 GHz range and
+  0.001–5% annual exceedance range (§2.2.1.1, Step 10). The 50% upper
+  limit in §2.5 applies to combined attenuation.
+- [ ] Implement the [bounds modes](ARCHITECTURE.md#bounds-handling) for
+  P.838 and P.618. Replace boolean `bounds_error` values with strings in
+  the P.838 API, tests, README, and examples. Default to `"raise"`.
+  Separate applicability checks from invalid input checks
+  in Python and Zig so explicit extrapolation reaches the equations.
 - [ ] Implement [P.618-14 §2.2.1.1](itu-r/pdf/P.618-14-202308-I.pdf) in
   `src/zig/p618.zig`. Compute slant length and horizontal projection, reuse
   P.838-3, apply horizontal and vertical adjustments, and derive effective
@@ -24,10 +30,12 @@ Follow the [architecture](ARCHITECTURE.md) and use the
   and probability branches in the extrapolation. Check model endpoints.
 - [ ] Register a private NumPy ufunc through the C bindings and expose the
   typed Python wrapper. Preserve float64 scalar and array returns, signed
-  strides, broadcasting, and the existing `bounds_error` behavior.
+  strides, and broadcasting.
 - [ ] Test scalar and batch agreement, pairwise vectors, frequency by
   probability grids, reversed and empty arrays, incompatible shapes,
-  nonfinite values, and out-of-range inputs in both error modes.
+  nonfinite values, and out-of-range inputs in all four modes. Verify
+  warning behavior and invalid inputs in mixed batches. Check that boolean
+  `bounds_error` values raise `TypeError`.
 - [ ] Validate all 64 cases in the
   [ITU workbook](itu-r/validation/CG-3M3J-13-ValEx-Rev8.3.1.xlsx) sheet
   `P.618-14 A_Rain`, rows 23–86. Use the exact worksheet rainfall rates
@@ -61,6 +69,13 @@ additional code is worthwhile.
   adoption decision. Target at least 20% higher throughput than the best
   baseline without explicit SIMD on representative large workloads, with
   no meaningful regression for scalar calls or small batches.
+
+## Runtime data before geographic interpolation
+
+- [ ] Design the [runtime data API](ARCHITECTURE.md#runtime-data) for
+  directory selection, first-use downloads, advance downloads, and offline
+  operation. Use P.839-4 to test checksum failures, cache reuse, and missing
+  files. Verify that a supplied rain height bypasses the map entirely.
 
 ## Deferred work
 

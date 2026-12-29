@@ -14,10 +14,38 @@ Expose typed Python functions with named parameters. Document units, defaults,
 model limits, and how invalid inputs are handled. Keep the compiled extension
 private so its implementation can evolve independently of the public API.
 
-Raise `ValueError` by default when any input is nonfinite or outside the
-model's bounds. This keeps invalid links from going unnoticed in a batch.
-Callers can explicitly request partial results with `bounds_error=False`,
-which yields NaN at affected positions. Shape and type errors still raise.
+### Bounds handling
+
+Replace the boolean `bounds_error` parameter with four string modes.
+Use a single spelling for each mode while the API is still new. Distinguish inputs
+outside a recommendation’s stated range from inputs for which the calculation
+is physically or mathematically invalid.
+
+| Planned mode | Outside the recommendation’s range | Invalid or nonfinite input |
+| --- | --- | --- |
+| `"raise"` (default) | Raise `ValueError` | Raise `ValueError` |
+| `"nan"` | Return NaN at affected positions | Return NaN at affected positions |
+| `"warn"` | Extrapolate with a warning | Raise `ValueError` |
+| `"suppress"` | Extrapolate silently | Raise `ValueError` |
+
+For example, 6% annual exceedance is outside the P.618 rain prediction
+range, while negative rainfall is physically invalid. Shape and type errors
+always raise. Document each model’s limits so callers can judge whether
+extrapolation is useful.
+
+## Runtime data
+
+Follow [SatKit’s data utilities](https://satkit.dev/api/utils/) for the
+planned Python API. Let callers inspect and configure a per-user data
+directory and download the required files in advance. On first use, fetch
+only missing files required by the calculation. Never download on import.
+In offline mode, report any missing file and how to obtain it locally.
+
+Use the source and checksum for the single revision each model supports.
+Verify downloads before caching them and reuse verified static files.
+Keep revision selection out of the public API for now. Explicit values
+such as rain height, station height, and rainfall rate take precedence
+individually and bypass the corresponding map lookups and downloads.
 
 ## Division of responsibilities
 
