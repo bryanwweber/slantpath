@@ -1,0 +1,126 @@
+"""Public API and ufunc behavior for fixed-path rain loss."""
+
+import warnings
+
+import numpy as np
+import pytest
+
+import slantpath as sp
+from slantpath import _core
+
+
+def loss(*, bounds_error="raise", **overrides):
+    inputs = {
+        "frequency": 20,
+        "elevation": 35,
+        "polarization": 45,
+        "latitude": -25,
+        "station_height": 0.5,
+        "rain_height": 5,
+        "rainfall_rate_001": 30,
+        "time_percentage": 0.01,
+    }
+    return sp.rain_attenuation(**(inputs | overrides), bounds_error=bounds_error)
+
+
+def test_grid_and_scalar() -> None:
+    frequencies = np.array([1, 20, 55])[::-1]
+    percentages = np.array([0.001, 0.01, 1, 5])[::-1]
+    grid = loss(frequency=frequencies[:, None], time_percentage=percentages)
+    assert grid.shape == (3, 4)
+    assert grid.dtype == np.float64
+    for i, f in enumerate(frequencies):
+        for j, p in enumerate(percentages):
+            scalar = loss(frequency=f, time_percentage=p)
+            assert isinstance(scalar, np.float64)
+            assert grid[i, j] == pytest.approx(scalar, rel=1e-12)
+
+
+def test_zero_loss_and_endpoints() -> None:
+    losses = loss(
+        elevation=[0, 90, 5],
+        latitude=[-90, 90, 0],
+        station_height=[-0.5, 5, 6],
+        rainfall_rate_001=[0, 10, 20],
+    )
+    np.testing.assert_equal(losses, [0, 0, 0])
+
+
+def test_signed_byte_strides() -> None:
+    rain = np.linspace(1, 50, 12)[::-2]
+    storage = np.full(12, -1.0)
+    assert isinstance(_core.rain_attenuation, np.ufunc)
+    _core.rain_attenuation(20, 35, 45, -25, 0.5, 5, rain, 0.01, out=storage[::-2])
+    expected = [loss(rainfall_rate_001=r) for r in rain]
+    np.testing.assert_allclose(storage[::-2], expected, rtol=1e-12)
+    np.testing.assert_equal(storage[::2], -1)
+
+
+@pytest.mark.parametrize("mode", ["raise", "nan", "warn", "suppress"])
+def test_shapes_and_types(mode) -> None:
+    assert loss(
+        frequency=np.empty((0, 1)), time_percentage=[1, 2], bounds_error=mode
+    ).shape == (0, 2)
+    with pytest.raises(ValueError, match="broadcast"):
+        loss(frequency=[1, 2], latitude=[1, 2, 3], bounds_error=mode)
+    with pytest.raises(TypeError, match="latitude"):
+        loss(latitude=1j, bounds_error=mode)
+
+
+@pytest.mark.parametrize("mode", [True, False, "ignore"])
+def test_reject_unknown_mode(mode) -> None:
+    with pytest.raises(ValueError, match="bounds_error"):
+        loss(bounds_error=mode)
+
+
+@pytest.mark.parametrize(
+    ("name", "invalid"),
+    [
+        ("frequency", 0),
+        ("frequency", np.inf),
+        ("elevation", -1),
+        ("elevation", 91),
+        ("latitude", -91),
+        ("latitude", 91),
+        ("polarization", np.nan),
+        ("station_height", np.inf),
+        ("rain_height", -np.inf),
+        ("rainfall_rate_001", -1),
+        ("time_percentage", 0),
+        ("time_percentage", 101),
+        ("time_percentage", np.nan),
+    ],
+)
+def test_invalid_mixed_batch(name, invalid) -> None:
+    # Invalid inputs take precedence even on paths above the rain layer.
+    inputs = {"rain_height": [0, 0]}
+    inputs[name] = [0 if name == "rain_height" else 1, invalid]
+    for mode in ("raise", "warn", "suppress"):
+        with pytest.raises(ValueError, match=name):
+            loss(**inputs, bounds_error=mode)
+    with np.errstate(all="raise"):
+        np.testing.assert_equal(loss(**inputs, bounds_error="nan"), [0, np.nan])
+
+
+@pytest.mark.parametrize(
+    ("f", "p"), [(0.9, 1), (56, 1), (20, 0.0009), (20, 6), (56, 6)]
+)
+def test_extrapolation(f, p) -> None:
+    inputs = {"frequency": [20, f], "time_percentage": [0.01, p]}
+    with pytest.raises(ValueError, match=r"frequency|time_percentage"):
+        loss(**inputs)
+    np.testing.assert_equal(loss(**inputs, bounds_error="nan"), [loss(), np.nan])
+    with pytest.warns(UserWarning, match="P.618-14") as caught:
+        warned = loss(**inputs, bounds_error="warn")
+    assert len(caught) == 1
+    assert caught[0].filename == __file__
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        silent = loss(**inputs, bounds_error="suppress")
+        loss(bounds_error="warn")
+        loss(frequency=56, time_percentage=[], bounds_error="warn")
+    np.testing.assert_equal(warned, silent)
+    assert np.isfinite(silent).all()
+    assert silent[1] != loss(
+        frequency=np.clip(f, 1, 55), time_percentage=np.clip(p, 0.001, 5)
+    )
