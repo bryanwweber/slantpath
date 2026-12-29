@@ -28,6 +28,11 @@ is physically or mathematically invalid.
 | `"warn"` | Extrapolate with a warning | Raise `ValueError` |
 | `"suppress"` | Extrapolate silently | Raise `ValueError` |
 
+**Open decision.** The invalid-input column is provisional. Before implementing
+these modes, revisit whether invalid or nonfinite inputs should behave the same
+way in every mode. In particular, consider whether a single invalid value
+should prevent callers from obtaining valid results elsewhere in a batch.
+
 For example, 6% annual exceedance is outside the P.618 rain prediction
 range, while negative rainfall is physically invalid. Shape and type errors
 always raise. Document each model’s limits so callers can judge whether
@@ -41,8 +46,13 @@ directory and download the required files in advance. On first use, fetch
 only missing files required by the calculation. Never download on import.
 In offline mode, report any missing file and how to obtain it locally.
 
-Use the source and checksum for the single revision each model supports.
-Verify downloads before caching them and reuse verified static files.
+Ship a data manifest in the wheel and source distribution so runtime
+downloads work without the repository’s ITU-R reference collection. For
+each required file, record the supported recommendation revision, source
+URL, and expected SHA-256 checksum. For files inside archives, include the
+member path at each level and identify which file the checksum covers.
+Verify the file against the manifest before caching it for reuse.
+
 Keep revision selection out of the public API for now. Explicit values
 such as rain height, station height, and rainfall rate take precedence
 individually and bypass the corresponding map lookups and downloads.

@@ -34,8 +34,9 @@ decision even if the scalar implementation remains the best choice.
 
 Design a [runtime data API](ARCHITECTURE.md#runtime-data) before adding map
 lookups. Support first-use downloads, advance downloads for offline use,
-and a configurable data directory. Each model uses the files for its
-supported recommendation revision. Start with the P.839-4 freezing level map.
+and a configurable data directory. Ship a manifest with download URLs and
+SHA-256 checksums for each model’s supported revision. Start with the
+P.839-4 freezing level map.
 
 ### 3. Derive environmental inputs from site coordinates
 

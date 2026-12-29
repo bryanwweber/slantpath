@@ -15,6 +15,9 @@ Follow the [architecture](ARCHITECTURE.md) and use the
   the requested exceedance percentage. Document the 1–55 GHz range and
   0.001–5% annual exceedance range (§2.2.1.1, Step 10). The 50% upper
   limit in §2.5 applies to combined attenuation.
+- [ ] Revisit whether invalid and nonfinite inputs should behave consistently
+  across all bounds modes. Consider mixed batches and record the decision
+  in [Bounds handling](ARCHITECTURE.md#bounds-handling) before implementation.
 - [ ] Implement the [bounds modes](ARCHITECTURE.md#bounds-handling) for
   P.838 and P.618. Replace boolean `bounds_error` values with strings in
   the P.838 API, tests, README, and examples. Default to `"raise"`.
@@ -72,6 +75,10 @@ additional code is worthwhile.
 
 ## Runtime data before geographic interpolation
 
+- [ ] Package a runtime manifest of source URLs, archive members, and SHA-256
+  checksums for supported datasets. Check it against
+  [SOURCES.tsv](itu-r/SOURCES.tsv) and [SHA256SUMS](itu-r/SHA256SUMS).
+  Verify that both wheel and source installs can read it outside the checkout.
 - [ ] Design the [runtime data API](ARCHITECTURE.md#runtime-data) for
   directory selection, first-use downloads, advance downloads, and offline
   operation. Use P.839-4 to test checksum failures, cache reuse, and missing
