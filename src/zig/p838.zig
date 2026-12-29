@@ -33,7 +33,9 @@ pub const Coefficients = struct {
 
     /// Equations (2) and (3), with constants from Tables 1 through 4.
     pub fn init(frequency: f64) ?Coefficients {
-        if (!(frequency >= 1 and frequency <= 1000)) return null;
+        // Callers enforce their own recommendation limits. The logarithmic
+        // fit itself requires a positive, finite frequency.
+        if (!math.isFinite(frequency) or frequency <= 0) return null;
         const x = @log10(frequency);
         const log_kh = fit(x, &.{
             .{ -5.33980, -0.10008, 1.13098 },
@@ -118,7 +120,7 @@ test "horizontal, vertical, circular, and zenith paths" {
 }
 
 test "invalid model inputs" {
-    for ([_]f64{ 0.99, 1000.01, math.nan(f64), math.inf(f64) }) |f| {
+    for ([_]f64{ -1, 0, math.nan(f64), math.inf(f64) }) |f| {
         try std.testing.expect(Coefficients.init(f) == null);
     }
     const c = Coefficients.init(20).?;

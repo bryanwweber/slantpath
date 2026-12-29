@@ -56,3 +56,13 @@ def test_large_angle_periodicity() -> None:
             sp.specific_attenuation(5, 25, *equivalent),
             rtol=RTOL,
         )
+
+
+def test_extrapolation_uses_unclipped_frequencies() -> None:
+    for frequency in (0.9, 1001.0, np.array([0.9, 20, 1001])[::-1]):
+        args = (frequency, [1, 5, 25], 35, 45)
+        np.testing.assert_allclose(
+            sp.specific_attenuation(*args, bounds_error="suppress"),
+            reference(*args),
+            rtol=RTOL,
+        )
