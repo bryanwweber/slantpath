@@ -30,7 +30,7 @@ jobs:
           # The Linux x86-64 Python 3.15 job writes this cache.
           save-cache: false
       - run: uv sync --locked --no-install-project
-      - run: uv run --no-sync python-zig fmt --check build.zig src/zig
+      - run: uv run --no-sync python-zig fmt --check build.zig src/zig benchmarks
       - run: uv run --no-sync ruff check
       - run: uv run --no-sync ruff format --check
       - run: uv run --no-sync ty check
@@ -127,17 +127,6 @@ jobs:
         run: |
           uv run --no-sync pytest -q | tee pytest.log
           tail -n 1 pytest.log >> "$GITHUB_STEP_SUMMARY"
-      - name: Measure P.618 on native Linux runners
-        if: runner.os == 'Linux' && matrix.python == '3.15'
-        shell: bash
-        run: |
-          {
-            echo '### P.618-14 public API (ReleaseFast, baseline CPU)'
-            echo '```text'
-            lscpu | grep -E '^(Architecture|Model name|CPU\(s\)):'
-            uv run --no-sync python -m benchmarks.p618
-            echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify a clean install without development dependencies
         if: matrix.runner == 'ubuntu-latest'
         env:
@@ -145,3 +134,43 @@ jobs:
         run: |
           uv sync --locked --no-dev
           .venv-runtime/bin/python -c "import slantpath"
+
+  benchmarks:
+    name: P.618 benchmarks · ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux x86-64
+            runner: ubuntu-latest
+          - platform: Linux ARM64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.15"
+          version: latest
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          save-cache: false
+      - run: uv sync --locked --no-editable
+      - run: uv run --no-sync pytest -q tests/validation/test_p618.py
+      - name: Measure the public API and the native loop
+        shell: bash
+        run: |
+          {
+            echo '### P.618-14 (ReleaseFast, baseline CPU)'
+            echo '```text'
+            lscpu | grep -E '^(Architecture|Model name|CPU\(s\)):'
+            echo "Zig $(uv run --no-sync python-zig version)"
+            echo 'Public Python API'
+            uv run --no-sync python -m benchmarks.p618
+            echo 'Native Zig loop'
+            uv run --no-sync python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline 2>&1
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
