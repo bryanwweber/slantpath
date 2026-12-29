@@ -19,6 +19,8 @@ def _prepare_input(
     mask: bool,
     lower: float = -inf,
     upper: float = inf,
+    lower_exclusive: bool = False,
+    upper_exclusive: bool = False,
 ) -> ArrayLike:
     # Validate at the original precision and shape, before broadcasting.
     if isinstance(value, int | float):
@@ -30,14 +32,21 @@ def _prepare_input(
         if not array.size:
             return array
         if mask:
-            # Zig handles invalid rates and angles. Mask applicability limits
-            # here, and check wider floats before rounding to float64.
+            # Zig already masks nonfinite angles and negative rain rates.
+            # Keep those arrays strided unless narrowing can hide a violation.
             wide = array.dtype.kind == "f" and array.itemsize > 8
-            if upper == inf and not wide:
+            if not wide and upper == inf and lower in (-inf, 0) and not lower_exclusive:
                 return array
-            valid = (array >= lower) & (array <= upper)
+            valid = array > lower if lower_exclusive else array >= lower
+            valid = valid & (array < upper if upper_exclusive else array <= upper)
             with np.errstate(over="ignore", under="ignore"):
-                return np.where(valid, array, np.nan).astype(np.float64, copy=False)
+                narrowed = array.astype(np.float64, copy=False)
+            # Rounding onto an excluded endpoint also violates the domain.
+            if lower_exclusive:
+                valid = valid & (narrowed > lower)
+            if upper_exclusive:
+                valid = valid & (narrowed < upper)
+            return np.where(valid, narrowed, np.nan)
         value = array
         low, high = array.min(), array.max()
 
@@ -54,12 +63,16 @@ def _prepare_input(
             'Supply finite values within the float64 range or use bounds_error="nan" '
             "to mask affected results."
         )
-    if low < lower or high > upper:
+    if low < lower or (lower_exclusive and float(low) <= lower):
         if mask:
             return np.nan
-        if upper == inf:
-            raise ValueError(f"{name} must be at least {lower}")
-        raise ValueError(f"{name} must be between {lower} and {upper} inclusive")
+        relation = "greater than" if lower_exclusive else "at least"
+        raise ValueError(f"{name} must be {relation} {lower}")
+    if high > upper or (upper_exclusive and float(high) >= upper):
+        if mask:
+            return np.nan
+        relation = "less than" if upper_exclusive else "at most"
+        raise ValueError(f"{name} must be {relation} {upper}")
     return value
 
 
@@ -111,7 +124,8 @@ def specific_attenuation(
             "frequency",
             frequency,
             mask=False,
-            lower=np.finfo(np.float64).smallest_subnormal,
+            lower=0,
+            lower_exclusive=True,
         )
     else:
         frequency = _prepare_input(

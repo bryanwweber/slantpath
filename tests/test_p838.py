@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 import slantpath as sp
-from slantpath import _core
+from slantpath import _core, _prepare_input
 
 
 def test_scalar() -> None:
@@ -139,6 +139,48 @@ def test_bounds_before_rounding() -> None:
 def test_unknown_mode(mode) -> None:
     with pytest.raises(ValueError, match="bounds_error"):
         sp.specific_attenuation(20, 1, 0, 45, bounds_error=mode)
+
+
+def test_exclusive_endpoints() -> None:
+    values = [0, 1, 2]
+    np.testing.assert_equal(
+        _prepare_input("x", values, mask=True, lower=0, upper=2, lower_exclusive=True),
+        [np.nan, 1, 2],
+    )
+    np.testing.assert_equal(
+        _prepare_input("x", values, mask=True, lower=0, upper=2, upper_exclusive=True),
+        [0, 1, np.nan],
+    )
+    with pytest.raises(ValueError, match="greater than 0"):
+        _prepare_input("x", 0, mask=False, lower=0, lower_exclusive=True)
+    with pytest.raises(ValueError, match="less than 2"):
+        _prepare_input("x", values, mask=False, upper=2, upper_exclusive=True)
+
+
+@pytest.mark.skipif(
+    np.finfo(np.longdouble).maxexp <= np.finfo(np.float64).maxexp,
+    reason="long double has the same range as float64",
+)
+def test_exclusive_bounds_after_narrowing() -> None:
+    smallest = np.longdouble(np.finfo(np.float64).smallest_subnormal)
+    rounds_to_zero = smallest / 4
+    rounds_to_positive = 3 * smallest / 4
+    with pytest.raises(ValueError, match="frequency must be greater than 0"):
+        sp.specific_attenuation(rounds_to_zero, 0, 35, 45, bounds_error="suppress")
+    assert (
+        sp.specific_attenuation(rounds_to_positive, 0, 35, 45, bounds_error="suppress")
+        == 0
+    )
+    np.testing.assert_equal(
+        _prepare_input(
+            "x",
+            [-rounds_to_zero, -rounds_to_positive],
+            mask=True,
+            upper=0,
+            upper_exclusive=True,
+        ),
+        [np.nan, -float(smallest)],
+    )
 
 
 @pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])
