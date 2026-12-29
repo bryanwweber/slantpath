@@ -160,6 +160,45 @@ jobs:
           save-cache: false
       - run: uv sync --locked --no-editable
       - run: uv run --no-sync pytest -q tests/validation/test_p618.py
+      - name: Check out the pre-optimization baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 43c7553d5257eec7d79c7103e5fd2037e34a7f2280024fdb7db97c5341e53c80
+          path: baseline
+          persist-credentials: false
+      - name: Measure the baseline on the same runner
+        working-directory: baseline
+        shell: bash
+        run: |
+          uv sync --locked --no-editable
+          uv run --no-sync python -m benchmarks.p618
+          uv run --no-sync python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline
+      - name: Repeat paired scalar and varying-path measurements
+        shell: bash
+        run: |
+          for root in baseline . . baseline baseline .; do
+            (cd "$root" && uv run --no-sync python - "$root" <<'PY'
+          from functools import partial
+          from statistics import median
+          from timeit import repeat
+          import sys
+          import numpy as np
+          from slantpath import rain_attenuation
+          x = np.linspace(0, 1, 100_000)
+          paths = (5+45*x, 5+80*x, 90*x, -60+120*x, 2*x, 4+x, 10+90*x)
+          for name, args, n in [
+              ("scalar", (20,35,45,-25,0.5,5,30,0.1), 20000),
+              ("varying", (*paths, 0.1), 1),
+              ("shared", (20, *paths[1:], 0.1), 1),
+              ("mixed", (20, *paths[1:], np.array([0.001,0.01,0.1,1])[:,None]), 1),
+          ]:
+              call = partial(rain_attenuation, *args)
+              values = call()
+              assert np.isfinite(values).all()
+              print("paired", sys.argv[1], name, median(repeat(call, number=n, repeat=5))*1e6/n, values.sum())
+          PY
+            )
+          done
       - name: Measure the public API and the native loop
         shell: bash
         run: |
