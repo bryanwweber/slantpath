@@ -10,8 +10,8 @@ link budgets are outside the package scope.
 Slantpath predicts annual fixed-path rain attenuation in dB (P.618-14)
 and specific rain attenuation in dB/km (P.838-3). Both Python functions
 support scalar and broadcast inputs through compiled NumPy ufuncs.
-The [P.618 benchmark](benchmarks/p618.md) establishes the baseline for
-the rain model performance checkpoint. See
+The [P.618 benchmarks](benchmarks/p618.md) measure the public API and
+the native Zig loop separately for the rain model performance checkpoint. See
 [TODO.md](TODO.md) for the active checklist and
 [ARCHITECTURE.md](ARCHITECTURE.md) for implementation principles.
 

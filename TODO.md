@@ -13,9 +13,9 @@ For P.838 on Linux x86-64, a four-lane prototype reduced the time for
 gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
-- [ ] Compare each optimization against the [P.618 baseline](benchmarks/p618.py)
-  on the same x86-64 and ARM64 machines. Repeat the scalar, small-batch,
-  and large-batch runs with identical inputs and build settings.
+- [ ] Compare each optimization against the [P.618 baselines](benchmarks/p618.md)
+  on the same x86-64 and ARM64 machines. Repeat the public API and native
+  Zig timings with the same inputs and build settings for each candidate.
 - [ ] Profile loop fusion and reuse of invariant calculations, especially
   attenuation at 0.01% across a probability sweep. Compare optimized scalar
   code, compiler auto-vectorization, and an explicit Zig `@Vector` prototype.

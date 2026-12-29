@@ -102,10 +102,13 @@ Compare explicit Zig `@Vector` code with an optimized baseline that already
 reuses invariant calculations. Keep a general strided fallback and require
 the same bounds behavior and numerical tolerances on every path.
 
-Measure public API latency and throughput on the native Linux x86-64 and
-ARM64 runners after numerical validation. Check sampled results against
-scalar calls outside the timed region. Report medians without enforcing a
-timing threshold in CI because shared runner performance varies.
+Use a dedicated benchmark matrix so timing coverage can grow independently
+of the Python compatibility matrix. Run the public API and the standalone
+Zig loop on the same native Linux x86-64 and ARM64 runners. Link both to
+the system math library so differences in transcendental implementations
+do not distort the comparison. Check samples against scalar calls outside
+the timed region. Report medians without a timing threshold because shared
+runner performance varies.
 
 ## Distribution
 

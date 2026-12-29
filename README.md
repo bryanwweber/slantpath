@@ -88,7 +88,7 @@ repository root with a C compiler and Python development headers available, run
 ```sh
 uv sync --locked --no-build-isolation-package slantpath
 uv run --locked python-zig build test
-uv run --locked python-zig fmt --check build.zig src/zig
+uv run --locked python-zig fmt --check build.zig src/zig benchmarks
 uv run --locked pytest
 uv run --locked ruff check
 uv run --locked ruff format --check
@@ -120,8 +120,19 @@ Compare frequency sweeps, probability sweeps, the same probabilities with
 a negative stride of two elements, and grids of stations by elevation.
 The maximum relative error compares up to 17 evenly spaced results per
 layout with scalar calls. Run the validation tests above for the independent
-workbook comparison. The Linux Python 3.15 jobs report these timings in
-their CI summaries. Shared runner timings are indicative and can vary.
+workbook comparison.
+
+On Linux, run the same layouts through the native Zig loop with
+
+```sh
+uv run --locked python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline
+```
+
+The timer covers calls to the compiled loop with preallocated inputs and
+outputs. A site grid calls the loop once per station. The Linux x86-64
+and ARM64 benchmark jobs run both measurements and publish their medians
+in the CI summaries. See the [baseline results](benchmarks/p618.md).
+Shared runner timings are indicative and can vary.
 
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 
