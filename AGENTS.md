@@ -8,8 +8,12 @@ current implementation before assuming a planned feature exists.
 Keep design decisions in `ARCHITECTURE.md`. When a change revises a decision,
 update the relevant section and explain why in the same change.
 
-Consult [TODO.md](TODO.md) for implementation details and planned work.
-Update the checklist as tasks are completed or revised.
+Read [ROADMAP.md](ROADMAP.md) for the planned progression and
+[TODO.md](TODO.md) for immediate tasks before planning, implementing, or
+reviewing work. Keep both current in the same change as the work they track.
+Update the roadmap when capabilities, priorities, or milestone scope change.
+Remove completed tasks from the checklist, revise remaining tasks, and add
+the next concrete steps as milestones advance.
 
 Use [README.md](README.md) for the current uv development and verification
 commands. Consult the [ITU-R catalog](itu-r/CATALOG.md) for model revisions,

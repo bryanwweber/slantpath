@@ -40,6 +40,9 @@ numerical tolerances.
 Process arrays in compiled loops without expanding broadcast inputs into
 full copies. Fuse calculations to limit temporary arrays. Use measurements
 to guide SIMD optimization while preserving behavior across array layouts.
+Compare explicit Zig `@Vector` code with an optimized baseline that already
+reuses invariant calculations. Keep a general strided fallback and require
+the same bounds behavior and numerical tolerances on every path.
 
 ## Distribution
 
@@ -82,8 +85,9 @@ the same source, so the release workflow relies on that prior validation and
 rebuilds, audits, and tests the distributions it will publish. Only a version
 tag push can publish to PyPI.
 
-See [TODO.md](TODO.md) for implementation tasks and the [README](README.md)
-for current development commands.
+See [ROADMAP.md](ROADMAP.md) for planned capabilities, [TODO.md](TODO.md)
+for implementation tasks, and the [README](README.md) for current development
+commands.
 
 ## API documentation
 
