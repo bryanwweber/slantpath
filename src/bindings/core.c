@@ -8,33 +8,56 @@
 extern void slantpath_p838(char *const *args, npy_intp count,
                            const npy_intp *strides);
 
-static void attenuation_loop(char **args, const npy_intp *dimensions,
-                             const npy_intp *strides, void *data)
+extern void slantpath_p618(char *const *args, npy_intp count,
+                           const npy_intp *strides);
+
+static void specific_loop(char **args, const npy_intp *dimensions,
+                          const npy_intp *strides, void *data)
 {
     slantpath_p838(args, dimensions[0], strides);
 }
 
-static int core_exec(PyObject *module)
+static void rain_loop(char **args, const npy_intp *dimensions,
+                      const npy_intp *strides, void *data)
 {
+    slantpath_p618(args, dimensions[0], strides);
+}
+
+static int add_ufunc(PyObject *module, const char *name, const char *doc,
+                     PyUFuncGenericFunction *loops, int inputs)
+{
+    // Both loops have one signature with double inputs and one double output.
     // NumPy retains these tables for the lifetime of the ufunc.
-    static PyUFuncGenericFunction loops[] = {attenuation_loop};
     static void *data[] = {NULL};
     static char types[] = {
-        NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE
+        NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE,
+        NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE, NPY_DOUBLE
     };
-
-    if (PyArray_ImportNumPyAPI() < 0 || PyUFunc_ImportUFuncAPI() < 0) {
-        return -1;
-    }
     PyObject *ufunc = PyUFunc_FromFuncAndData(
-        loops, data, types, 1, 4, 1, PyUFunc_None, "specific_attenuation",
-        "Specific rain attenuation (ITU-R P.838-3), in dB/km.", 0);
+        loops, data, types, 1, inputs, 1, PyUFunc_None, name, doc, 0);
     if (ufunc == NULL) {
         return -1;
     }
-    int result = PyModule_AddObjectRef(module, "specific_attenuation", ufunc);
+    int result = PyModule_AddObjectRef(module, name, ufunc);
     Py_DECREF(ufunc);
     return result;
+}
+
+static int core_exec(PyObject *module)
+{
+    static PyUFuncGenericFunction specific[] = {specific_loop};
+    static PyUFuncGenericFunction rain[] = {rain_loop};
+    if (PyArray_ImportNumPyAPI() < 0 || PyUFunc_ImportUFuncAPI() < 0) {
+        return -1;
+    }
+    if (add_ufunc(module, "specific_attenuation",
+                  "Specific rain attenuation (ITU-R P.838-3), in dB/km.",
+                  specific, 4) < 0) {
+        return -1;
+    }
+    return add_ufunc(module, "rain_attenuation",
+                     "Annual rain attenuation (ITU-R P.618-14), in dB.",
+                     rain, 8);
 }
 
 #ifdef Py_TARGET_ABI3T

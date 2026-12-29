@@ -1,40 +1,9 @@
 # Slantpath implementation checklist
 
-The next [roadmap milestone](ROADMAP.md#1-predict-annual-rain-attenuation)
-is fixed-path annual rain attenuation with explicit environmental inputs.
+The next [roadmap checkpoint](ROADMAP.md#1-predict-annual-rain-attenuation)
+is the performance evaluation of fixed-path annual rain attenuation.
 Follow the [architecture](ARCHITECTURE.md) and use the
 [README verification commands](README.md#python-development).
-
-## P.618-14 annual rain attenuation
-
-- [ ] Define the `rain_attenuation` API and document units and bounds for
-  frequency (GHz), elevation and polarization tilt (degrees), station
-  latitude (degrees), station and rain heights (km above mean sea level),
-  `rainfall_rate_001` (mm/h), and `time_percentage` (annual exceedance in
-  percent). Distinguish the fixed one-minute rain statistic at 0.01% from
-  the requested exceedance percentage. Document the 1–55 GHz range and
-  0.001–5% annual exceedance range (§2.2.1.1, Step 10). The 50% upper
-  limit in §2.5 applies to combined attenuation.
-- [ ] Apply the [bounds modes](ARCHITECTURE.md#bounds-handling) used by
-  P.838 to P.618. Split the P.618 Zig domain guard so positive frequencies
-  and valid annual percentages outside the recommendation can reach the
-  equations in extrapolation modes. Warn once per call even when both
-  frequency and percentage are outside the model range.
-- [ ] Register a private NumPy ufunc through the C bindings and expose the
-  typed Python wrapper. Preserve float64 scalar and array returns, signed
-  strides, and broadcasting.
-- [ ] Test scalar and batch agreement, pairwise vectors, frequency by
-  probability grids, reversed and empty arrays, incompatible shapes,
-  nonfinite values, and out-of-range inputs in all four modes. Verify
-  warning behavior and invalid inputs in mixed batches. Check that boolean
-  `bounds_error` values raise `ValueError`.
-- [ ] Run all 64 cases in the [Zig validation fixture](src/zig/p618_rain.csv)
-  through the public Python API once bound. Compare final dB losses with
-  column U at relative tolerance 1e-12. Keep the workbook's P.837-7
-  rainfall rates separate from future P.837-8 map validation.
-- [ ] Add an executable frequency by availability example and API reference.
-  Show how 99.99% availability corresponds to 0.01% exceedance for rain
-  alone. Run the Zig and Python suites and strict documentation build.
 
 ## Rain model performance
 
@@ -58,6 +27,18 @@ additional code is worthwhile.
   adoption decision. Target at least 20% higher throughput than the best
   baseline without explicit SIMD on representative large workloads, with
   no meaningful regression for scalar calls or small batches.
+
+## Validation results page
+
+- [ ] Generate a [validation page](ROADMAP.md#2-publish-validation-results)
+  from the same cases used by the numerical tests. Distinguish the P.838-3
+  NumPy reference from the 64 P.618-14 ITU workbook cases. Identify the
+  workbook revision and its P.837-7 rainfall rates.
+- [ ] Report case counts, tolerances, and maximum absolute and relative
+  errors. Show how zero reference values are handled and how to reproduce
+  the results locally.
+- [ ] Link the page from the documentation navigation and verify that the
+  strict build reproduces the results from the installed package.
 
 ## Runtime data before geographic interpolation
 

@@ -1,7 +1,32 @@
 # slantpath
 
 slantpath focuses on radio-wave propagation and atmospheric attenuation along
-Earth–satellite paths. Use ITU-R P.838-3 to calculate specific
+Earth–satellite paths. Use ITU-R P.618-14 to estimate fixed-path rain loss
+in dB. For 99.99% availability considering rain alone, request 0.01% annual
+exceedance. Supply the one-minute rainfall rate exceeded for 0.01% of the
+year even if you change the target percentage.
+
+```python
+import slantpath as sp
+
+loss_db = sp.rain_attenuation(
+    20,  # GHz
+    35,  # elevation in degrees
+    45,  # polarization tilt in degrees
+    latitude=-25,  # degrees north
+    station_height=0.5,  # km above mean sea level
+    rain_height=5,  # km above mean sea level
+    rainfall_rate_001=30,  # mm/h
+    time_percentage=0.01,
+)
+```
+
+The rain prediction covers 1–55 GHz and 0.001–5% annual exceedance.
+See the [examples](docs/examples.md) for a frequency by availability grid.
+
+## Specific attenuation
+
+Use ITU-R P.838-3 to calculate specific
 rain attenuation in dB/km for a single path or a grid.
 
 ```python
@@ -9,7 +34,7 @@ import numpy as np
 import slantpath as sp
 
 gamma = sp.specific_attenuation(
-    frequency=np.array([20.0, 30.0])[:, None],  # GHz
+    frequency=np.array([[20.0], [30.0]]),  # GHz
     rainfall_rate=[5, 25, 50],  # mm/h
     elevation=35.0,  # degrees
     polarization=45.0,  # degrees from horizontal (circular)
@@ -18,17 +43,23 @@ gamma = sp.specific_attenuation(
 assert gamma.shape == (2, 3)
 ```
 
-All four arguments are required. Real inputs follow NumPy broadcasting rules.
-Equal-length vectors give pairwise results. Scalars give a NumPy float64 and
-arrays give float64 results with the broadcast shape.
+All four specific attenuation arguments are required. Real inputs follow NumPy
+broadcasting rules. Equal-length vectors give pairwise results. Scalars give a NumPy
+float64 and arrays give float64 results with the broadcast shape.
 
 P.838-3 covers 1 to 1000 GHz inclusive. Both angles can be signed.
-Choose how to handle inputs outside the model range with `bounds_error`.
+
+## Bounds handling
+
+Both functions support `bounds_error` for inputs outside the model range.
 
 - `"raise"` (default) raises `ValueError` for the entire call.
 - `"nan"` returns `NaN` at affected positions and keeps valid results.
-- `"warn"` extrapolates positive frequencies with one warning per call.
+- `"warn"` extrapolates with one warning per out-of-range parameter.
 - `"suppress"` extrapolates positive frequencies silently.
+
+For P.618, the extrapolation modes also permit annual exceedance percentages
+above 0 through 100. Elevation must be 0–90° and latitude must be between −90° and 90°.
 
 Nonpositive frequencies, negative rain rates, and nonfinite inputs raise
 `ValueError` in every mode except `"nan"`, which masks them. Boolean
@@ -69,8 +100,10 @@ uv build
 ```
 
 Run `uv run --locked pytest tests/validation` for numerical validation against
-the independent P.838-3 reference. Run the API tests separately with
-`uv run --locked pytest tests/test_p838.py`. The default suite includes both.
+the independent P.838-3 reference and all 64 fixed-path P.618-14 workbook
+cases. Run the API tests separately with
+`uv run --locked pytest tests/test_p838.py tests/test_p618.py`.
+The default suite includes both.
 
 Run `uv run --locked python -m benchmarks.p838` to compare timings and
 relative errors against NumPy. Tests use a relative tolerance of `1e-12`

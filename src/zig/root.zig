@@ -28,6 +28,23 @@ export fn slantpath_p838(args: [*]const [*]u8, count: isize, strides: [*]const i
     }
 }
 
+export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const isize) void {
+    if (count <= 0) return;
+    for (0..@intCast(count)) |i| {
+        const path: @import("p618.zig").Path = .{
+            .frequency = element(args[0], strides[0], i).*,
+            .elevation = element(args[1], strides[1], i).*,
+            .polarization = element(args[2], strides[2], i).*,
+            .latitude = element(args[3], strides[3], i).*,
+            .station_height = element(args[4], strides[4], i).*,
+            .rain_height = element(args[5], strides[5], i).*,
+            .rainfall_rate_001 = element(args[6], strides[6], i).*,
+        };
+        const result = path.predict(element(args[7], strides[7], i).*);
+        element(args[8], strides[8], i).* = if (result) |r| r.attenuation else std.math.nan(f64);
+    }
+}
+
 test {
     _ = @import("p838.zig");
     _ = @import("p618.zig");

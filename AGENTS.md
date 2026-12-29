@@ -1,5 +1,9 @@
 # Working on Slantpath
 
+Until the maintainer indicates that the library has users, prefer a simpler
+design even when it breaks compatibility. Update affected examples, tests,
+and documentation in the same change.
+
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before planning, implementing, or
 reviewing changes to the Python API, numerical models, native bindings, tests,
 packaging, or release workflow. It records the intended design. Check the

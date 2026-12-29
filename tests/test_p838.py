@@ -6,11 +6,12 @@ import numpy as np
 import pytest
 
 import slantpath as sp
-from slantpath import _core, _prepare_input
+from slantpath import _core
+from slantpath._bounds import prepare_input
 
 
 def test_scalar() -> None:
-    for frequency in (20, 20.0, np.float32(20), np.array(20), np.longdouble(20)):
+    for frequency in (20, 20.0, np.float32(20), np.array(20)):
         gamma = sp.specific_attenuation(frequency, 25, 35, 45)
         assert isinstance(gamma, np.float64)
         assert gamma == sp.specific_attenuation(20.0, 25, 35, 45)
@@ -91,48 +92,13 @@ def test_bounds_error(name: str, value: float) -> None:
     assert np.isnan(sp.specific_attenuation(*args, bounds_error="nan"))
 
 
-@pytest.mark.skipif(
-    np.finfo(np.longdouble).maxexp <= np.finfo(np.float64).maxexp,
-    reason="long double has the same range as float64",
-)
-def test_bounds_before_float64_underflow_and_overflow() -> None:
-    negative = -np.finfo(np.longdouble).tiny
-    with pytest.raises(ValueError, match="rainfall_rate"):
-        sp.specific_attenuation(20, negative, 35, 45)
-    with np.errstate(all="raise"):
-        assert np.isnan(
-            sp.specific_attenuation(20, negative, 35, 45, bounds_error="nan")
-        )
-    with pytest.raises(ValueError, match="elevation"):
-        sp.specific_attenuation(20, 1, np.finfo(np.longdouble).max, 0)
-    with np.errstate(all="raise"):
-        assert np.isnan(
-            sp.specific_attenuation(
-                20, 1, np.finfo(np.longdouble).max, 0, bounds_error="nan"
-            )
-        )
-
-
-@pytest.mark.skipif(
-    np.finfo(np.longdouble).nmant <= np.finfo(np.float64).nmant,
-    reason="long double has no extra precision",
-)
-def test_bounds_before_rounding() -> None:
-    below = np.nextafter(np.longdouble(1), 0)
-    above = np.nextafter(np.longdouble(1000), np.inf)
-    frequency = np.array([below, 20, above])[:, None]
-    with pytest.raises(ValueError, match="frequency"):
-        sp.specific_attenuation(frequency, 25, 35, 45)
-    assert np.isnan(sp.specific_attenuation(below, 25, 35, 45, bounds_error="nan"))
-    gamma = sp.specific_attenuation(frequency, [0, 25], 35, 45, bounds_error="nan")
-    np.testing.assert_equal(
-        gamma,
-        [
-            [np.nan, np.nan],
-            [0, sp.specific_attenuation(20, 25, 35, 45)],
-            [np.nan, np.nan],
-        ],
-    )
+@pytest.mark.parametrize("mask", [False, True])
+def test_validate_after_float64_conversion(mask) -> None:
+    # The next integer rounds to the inclusive upper bound in float64.
+    limit = 2**53
+    assert prepare_input("x", limit + 1, mask=mask, upper=limit) == limit
+    values = prepare_input("x", [limit + 1], mask=mask, upper=limit)
+    np.testing.assert_equal(values, np.array([limit], dtype=np.float64), strict=True)
 
 
 @pytest.mark.parametrize("mode", [True, False, np.bool_(True), None, 1, "ignore"])
@@ -144,43 +110,17 @@ def test_unknown_mode(mode) -> None:
 def test_exclusive_endpoints() -> None:
     values = [0, 1, 2]
     np.testing.assert_equal(
-        _prepare_input("x", values, mask=True, lower=0, upper=2, lower_exclusive=True),
+        prepare_input("x", values, mask=True, lower=0, upper=2, lower_exclusive=True),
         [np.nan, 1, 2],
     )
     np.testing.assert_equal(
-        _prepare_input("x", values, mask=True, lower=0, upper=2, upper_exclusive=True),
+        prepare_input("x", values, mask=True, lower=0, upper=2, upper_exclusive=True),
         [0, 1, np.nan],
     )
     with pytest.raises(ValueError, match="greater than 0"):
-        _prepare_input("x", 0, mask=False, lower=0, lower_exclusive=True)
+        prepare_input("x", 0, mask=False, lower=0, lower_exclusive=True)
     with pytest.raises(ValueError, match="less than 2"):
-        _prepare_input("x", values, mask=False, upper=2, upper_exclusive=True)
-
-
-@pytest.mark.skipif(
-    np.finfo(np.longdouble).maxexp <= np.finfo(np.float64).maxexp,
-    reason="long double has the same range as float64",
-)
-def test_exclusive_bounds_after_narrowing() -> None:
-    smallest = np.longdouble(np.finfo(np.float64).smallest_subnormal)
-    rounds_to_zero = smallest / 4
-    rounds_to_positive = 3 * smallest / 4
-    with pytest.raises(ValueError, match="frequency must be greater than 0"):
-        sp.specific_attenuation(rounds_to_zero, 0, 35, 45, bounds_error="suppress")
-    assert (
-        sp.specific_attenuation(rounds_to_positive, 0, 35, 45, bounds_error="suppress")
-        == 0
-    )
-    np.testing.assert_equal(
-        _prepare_input(
-            "x",
-            [-rounds_to_zero, -rounds_to_positive],
-            mask=True,
-            upper=0,
-            upper_exclusive=True,
-        ),
-        [np.nan, -float(smallest)],
-    )
+        prepare_input("x", values, mask=False, upper=2, upper_exclusive=True)
 
 
 @pytest.mark.parametrize("dtype", [np.float16, np.float32, np.float64])

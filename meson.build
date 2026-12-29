@@ -13,7 +13,7 @@ zig = find_program('python-zig')
 core = custom_target(
   'slantpath',
   input: 'build.zig',
-  depend_files: files('src/zig/root.zig', 'src/zig/p838.zig'),
+  depend_files: files('src/zig/root.zig', 'src/zig/p838.zig', 'src/zig/p618.zig'),
   output: windows ? 'slantpath.lib' : 'libslantpath.a',
   command: [
     zig, 'build', '--build-file', '@INPUT@', '-Doptimize=ReleaseFast',
@@ -31,7 +31,8 @@ py.extension_module(
   dependencies: cc.find_library('m', required: false),
   install: true, subdir: 'slantpath',
 )
-py.install_sources(
-  'src/slantpath/__init__.py', 'src/slantpath/_core.pyi', 'src/slantpath/py.typed',
-  subdir: 'slantpath',
+install_subdir(
+  'src/slantpath',
+  install_dir: py.get_install_dir(),
+  exclude_directories: ['__pycache__'],
 )
