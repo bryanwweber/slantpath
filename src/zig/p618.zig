@@ -108,6 +108,19 @@ test "horizon, curvature below 5 degrees, flat geometry at 5 degrees and zenith"
     }
 }
 
+test "Step 7 limits the adjusted path when zeta is below elevation" {
+    // The workbook has no reduction factors above one. At 1 GHz and
+    // 4.999°, the explicit atan in Step 7 gives zeta ≈ 3.866°. Use the
+    // height / sin(theta) branch even though Step 2 used curved geometry.
+    var path = example;
+    path.frequency = 1;
+    path.elevation = 4.999;
+    const result = path.predict(0.01).?;
+    try std.testing.expect(result.reduction > 1);
+    try std.testing.expectApproxEqRel(45.90401047465618, result.effective / result.vertical, 1e-12);
+    try std.testing.expectApproxEqRel(0.02399265965961228, result.attenuation, 1e-12);
+}
+
 test "zero loss and invalid inputs" {
     var path = example;
     path.rainfall_rate_001 = 0;
