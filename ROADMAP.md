@@ -28,9 +28,10 @@ Zig tests check intermediate quantities and Python tests check final
 losses against all 64 fixed-path workbook cases with P.837-7 rainfall rates.
 
 **Performance checkpoint.**
-[Fixed-path probability sweeps](benchmarks/p618.md#fixed-path-probability-reuse)
-reuse the attenuation at 0.01% across requested percentages. Before
-adding map lookups, compare the
+[Many-path calculations](benchmarks/p618.md#reuse-across-paths) share
+frequency and percentage terms across broadcast inputs. Fixed-path
+probability sweeps reuse the attenuation at 0.01%. Before adding map
+lookups, compare the remaining
 [rain model optimizations](TODO.md#rain-model-performance) with the baseline
 on x86-64 and ARM64. Measure the gains from reusing calculations across
 broadcast inputs and from explicit SIMD with Zig `@Vector`. Record the

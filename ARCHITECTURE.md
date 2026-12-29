@@ -108,6 +108,12 @@ and latitude adjustment are then constant. Validate each percentage
 separately, including on dry paths. Keep the scalar shortcut for zero
 attenuation so an optimized loop cannot evaluate the logarithm of zero.
 
+When paths vary, independently reuse the P.838 coefficient fit for a
+broadcast frequency and the Step 10 logarithmic terms for a broadcast
+percentage. Keep this state local to the inner loop and initialize it
+only when needed. Eager calculations can raise floating-point errors
+for masked inputs or zero-loss paths that require no fit or extrapolation.
+
 Use a dedicated benchmark matrix so timing coverage can grow independently
 of the Python compatibility matrix. Run the public API and the standalone
 Zig loop on the same native Linux x86-64 and ARM64 runners. Link both to

@@ -16,15 +16,12 @@ additional code is worthwhile.
 - [ ] Compare each optimization against the [P.618 baselines](benchmarks/p618.md)
   on the same x86-64 and ARM64 machines. Repeat the public API and native
   Zig timings with the same inputs and build settings for each candidate.
-- [ ] Recheck the [scalar timing](benchmarks/p618.md#fixed-path-probability-reuse)
-  across repeated paired x86-64 runs when evaluating the next optimization.
-- [ ] Benchmark a smaller `PreparedPath` that retains only attenuation at
-  0.01%, sine of elevation and β below 1%. Compare release builds for
-  fixed-path sweeps and many paths at one percentage. Keep intermediate
-  values available for workbook validation.
-- [ ] Profile the remaining scalar workloads. Measure reuse of geometry
-  across frequency sweeps and P.838 coefficients across fixed-frequency
-  site grids. Keep the fused strided fallback.
+- [ ] Test longer timing rounds for scalar and small batches to investigate
+  the [short-run discrepancies](benchmarks/p618.md#decision-and-limitations).
+- [ ] Add permanent benchmark coverage for varying paths at one or a few
+  percentages, including cases where every path has a different frequency.
+- [ ] Measure reuse of geometry across frequency sweeps. Keep the fused
+  strided fallback.
 - [ ] Compare the best scalar implementation with compiler auto-vectorization
   and an explicit Zig `@Vector` prototype, including fixed-path probability
   sweeps that already reuse attenuation at 0.01%.
