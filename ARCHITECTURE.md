@@ -39,8 +39,8 @@ Callers processing incomplete grids can therefore keep usable results.
 The extrapolation modes still reject invalid inputs because extrapolation
 requires a meaningful physical and mathematical domain. For P.838, positive
 frequencies outside 1–1000 GHz can be extrapolated. Zero and negative
-frequencies cannot enter the logarithmic fit. Warn once per call when
-extrapolating in `"warn"` mode.
+frequencies cannot enter the logarithmic fit. Warn once per extrapolated parameter
+in `"warn"` mode.
 
 Keep recommendation limits in the caller so the same Zig equations can
 serve models with different applicability ranges and allow explicit
@@ -53,10 +53,10 @@ Require an explicit exceedance percentage to distinguish the requested
 probability from the fixed rainfall statistic. Keep `bounds_error`
 keyword-only. Permit extrapolation only for positive
 frequencies and percentages in (0, 100]. Geometry remains constrained to
-0–90° elevation and ±90° latitude. Report one warning per call even when
-both frequency and annual exceedance exceed the recommendation. Shape and type errors
-always raise. Document each model’s limits so callers can judge whether
-extrapolation is useful.
+0–90° elevation and ±90° latitude. Warn separately for frequency and annual
+exceedance so callers can identify both issues without repeating warnings
+for each element of a batch. Shape and type errors always raise. Document
+each model’s limits so callers can judge whether extrapolation is useful.
 
 ## Runtime data
 

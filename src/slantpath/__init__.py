@@ -9,7 +9,7 @@ from . import _bounds, _core
 
 __all__ = ["rain_attenuation", "specific_attenuation"]
 
-
+# ITU-R P.618-14 §2.2.1.1, Step 10 gives the annual exceedance range in percent.
 _MIN_TIME_PERCENTAGE = 0.001
 
 
@@ -108,7 +108,8 @@ def rain_attenuation(
         bounds_error: `"raise"` (default) rejects inputs outside the limits.
             `"nan"` masks affected results. `"warn"` and `"suppress"` allow
             extrapolation to positive frequencies and percentages above 0
-            through 100, with one UserWarning per call or silently, respectively.
+            through 100. `"warn"` emits one UserWarning for each parameter outside
+            its range, regardless of batch size. `"suppress"` extrapolates silently.
             Only `"nan"` permits invalid or nonfinite inputs.
 
     Returns:
@@ -149,14 +150,15 @@ def rain_attenuation(
     if bounds_error == "warn" and np.size(result):
         frequencies = np.asarray(frequency)
         percentages = np.asarray(time_percentage)
-        if (
-            frequencies.min() < 1
-            or frequencies.max() > 55
-            or percentages.min() < _MIN_TIME_PERCENTAGE
-            or percentages.max() > 5
-        ):
+        if frequencies.min() < 1 or frequencies.max() > 55:
             warnings.warn(
-                "Extrapolating P.618-14 outside 1 to 55 GHz or 0.001% to 5% annual exceedance",
+                "Extrapolating P.618-14 outside the frequency range of 1 to 55 GHz",
+                UserWarning,
+                stacklevel=2,
+            )
+        if percentages.min() < _MIN_TIME_PERCENTAGE or percentages.max() > 5:
+            warnings.warn(
+                "Extrapolating P.618-14 outside the time_percentage range of 0.001% to 5%",
                 UserWarning,
                 stacklevel=2,
             )

@@ -34,7 +34,7 @@ import numpy as np
 import slantpath as sp
 
 gamma = sp.specific_attenuation(
-    frequency=np.array([20.0, 30.0])[:, None],  # GHz
+    frequency=np.array([[20.0], [30.0]]),  # GHz
     rainfall_rate=[5, 25, 50],  # mm/h
     elevation=35.0,  # degrees
     polarization=45.0,  # degrees from horizontal (circular)
@@ -55,7 +55,7 @@ Both functions support `bounds_error` for inputs outside the model range.
 
 - `"raise"` (default) raises `ValueError` for the entire call.
 - `"nan"` returns `NaN` at affected positions and keeps valid results.
-- `"warn"` extrapolates positive frequencies with one warning per call.
+- `"warn"` extrapolates with one warning per out-of-range parameter.
 - `"suppress"` extrapolates positive frequencies silently.
 
 For P.618, the extrapolation modes also permit annual exceedance percentages

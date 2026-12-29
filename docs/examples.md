@@ -11,7 +11,8 @@ For rain alone, 99.99% availability corresponds to a loss exceeded for
 for 0.01% of the year for every target. Here the illustrative site receives
 30 mm/h at that percentile.
 
-Each row gives a frequency (20 or 30 GHz). The columns correspond to
+The frequency column has shape `(2, 1)`, one row per frequency. NumPy
+broadcasts it against the three exceedance percentages. The columns give
 99%, 99.9%, and 99.99% availability.
 
 ```python exec="on" source="above" result="text"
@@ -20,7 +21,7 @@ import slantpath as sp
 
 exceedance = np.array([1.0, 0.1, 0.01])
 loss = sp.rain_attenuation(
-    frequency=np.array([20, 30])[:, None],
+    frequency=np.array([[20], [30]]),
     elevation=35,
     polarization=45,
     latitude=-25,
@@ -61,7 +62,7 @@ loss = sp.rain_attenuation(
     latitude=-25,
     station_height=0.5,
     rain_height=5,
-    rainfall_rate_001=rates[:, None],
+    rainfall_rate_001=rates.reshape(2, 1),
     time_percentage=[0.1, 0.01],
 )
 print("Site rate     99.9%    99.99%")
@@ -89,7 +90,7 @@ print(links.round(4))
 
 ## Compare every frequency and rain rate
 
-Use `[:, None]` to turn the two frequencies into a column of shape `(2, 1)`.
+Put the two frequencies in a column of shape `(2, 1)`.
 NumPy broadcasts it against three rain rates of shape `(3,)`, giving six
 combinations. Each row is a frequency and each column is a rain rate.
 
@@ -98,7 +99,7 @@ import numpy as np
 import slantpath as sp
 
 grid = sp.specific_attenuation(
-    frequency=np.array([20.0, 30.0])[:, None],
+    frequency=np.array([[20.0], [30.0]]),
     rainfall_rate=[5, 25, 50],
     elevation=35.0,
     polarization=45.0,
@@ -108,7 +109,7 @@ print(grid.round(4))
 ```
 
 For example, `grid[0, 1]` reproduces the 20 GHz link at 25 mm/h.
-Omitting the new axis would give incompatible shapes `(2,)` and `(3,)`.
+A flat frequency array would give incompatible shapes `(2,)` and `(3,)`.
 
 ## Keep valid results
 

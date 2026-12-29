@@ -118,8 +118,10 @@ def test_extrapolation(f, p) -> None:
     np.testing.assert_equal(loss(**inputs, bounds_error="nan"), [loss(), np.nan])
     with pytest.warns(UserWarning, match="P.618-14") as caught:
         warned = loss(**inputs, bounds_error="warn")
-    assert len(caught) == 1
-    assert caught[0].filename == __file__
+    messages = [str(w.message) for w in caught]
+    assert sum("frequency" in m for m in messages) == int(not 1 <= f <= 55)
+    assert sum("time_percentage" in m for m in messages) == int(not 0.001 <= p <= 5)
+    assert all(w.filename == __file__ for w in caught)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         silent = loss(**inputs, bounds_error="suppress")
@@ -130,6 +132,14 @@ def test_extrapolation(f, p) -> None:
     assert silent[1] != loss(
         frequency=np.clip(f, 1, 55), time_percentage=np.clip(p, 0.001, 5)
     )
+
+
+def test_one_warning_per_parameter_across_grid() -> None:
+    with pytest.warns(UserWarning, match="P.618-14") as caught:
+        loss(frequency=[[0.9], [56]], time_percentage=[0.0009, 6], bounds_error="warn")
+    assert len(caught) == 2
+    assert "frequency" in str(caught[0].message)
+    assert "time_percentage" in str(caught[1].message)
 
 
 def test_float64_time_endpoint() -> None:
