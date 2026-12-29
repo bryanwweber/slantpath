@@ -12,11 +12,11 @@ pub const Path = struct {
     rain_height: f64, // km above mean sea level (Step 1)
     rainfall_rate_001: f64, // one-minute rate exceeded for 0.01% of a year, mm/h
 
-    /// Annual exceedance in percent. Reject inputs outside the model domain
-    /// before applying either zero-loss shortcut.
+    /// Annual exceedance in percent. Callers enforce the recommendation
+    /// limits. Reject invalid inputs before either zero-loss shortcut.
     pub fn predict(self: Path, p: f64) ?Prediction {
         const f = self.frequency;
-        if (!(f >= 1 and f <= 55 and p >= 0.001 and p <= 5)) return null;
+        if (!math.isFinite(f) or f <= 0 or !(p > 0 and p <= 100)) return null;
         if (!(self.elevation >= 0 and self.elevation <= 90 and @abs(self.latitude) <= 90) or
             !math.isFinite(self.polarization) or !math.isFinite(self.station_height) or
             !math.isFinite(self.rain_height) or !math.isFinite(self.rainfall_rate_001) or
@@ -147,8 +147,11 @@ test "frequency and probability endpoints and Step 10 thresholds" {
     try std.testing.expectApproxEqAbs(1.9 - 4.25 * @sin(24 * math.pi / 180.0), path.predict(0.999).?.beta, 1e-14);
     path.latitude = -36;
     try std.testing.expectEqual(0, path.predict(0.1).?.beta);
-    try std.testing.expect(path.predict(0.0009) == null and path.predict(5.01) == null);
     path.frequency = 56;
+    try std.testing.expect(path.predict(0.0009) != null and path.predict(5.01) != null);
+    try std.testing.expect(path.predict(100) != null);
+    try std.testing.expect(path.predict(0) == null and path.predict(100.01) == null);
+    path.frequency = 0;
     try std.testing.expect(path.predict(1) == null);
 }
 

@@ -13,7 +13,7 @@ zig = find_program('python-zig')
 core = custom_target(
   'slantpath',
   input: 'build.zig',
-  depend_files: files('src/zig/root.zig', 'src/zig/p838.zig'),
+  depend_files: files('src/zig/root.zig', 'src/zig/p838.zig', 'src/zig/p618.zig'),
   output: windows ? 'slantpath.lib' : 'libslantpath.a',
   command: [
     zig, 'build', '--build-file', '@INPUT@', '-Doptimize=ReleaseFast',
