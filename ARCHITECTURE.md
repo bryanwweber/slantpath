@@ -116,6 +116,11 @@ angle varies. Keep this state local to the inner loop and initialize it
 only when needed. Eager calculations can raise floating-point errors
 for masked inputs or zero-loss paths that require no fit or extrapolation.
 
+Recompute the slant and horizontal distances when individual paths vary.
+The [fixed-geometry experiments](benchmarks/p618.md#fixed-geometry-sweeps)
+found little benefit from caching distances across frequencies. Caching
+additional correction terms also slowed common many-path calculations.
+
 Use a dedicated benchmark matrix so timing coverage can grow independently
 of the Python compatibility matrix. Run the public API and the standalone
 Zig loop on the same native Linux x86-64 and ARM64 runners. Link both to

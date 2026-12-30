@@ -34,8 +34,10 @@ losses against all 64 fixed-path workbook cases with P.837-7 rainfall rates.
 frequency, angle and percentage terms across broadcast inputs. Fixed-path
 probability sweeps reuse the attenuation at 0.01%. The
 [many-path benchmarks](benchmarks/p618.md#angle-reuse-across-paths)
-cover one or four percentages per path. Before adding map lookups,
-compare promising
+cover one or four percentages per path. The
+[fixed-geometry comparison](benchmarks/p618.md#fixed-geometry-sweeps)
+keeps the existing scalar loop as the baseline for SIMD evaluation.
+Before adding map lookups, compare promising
 [rain model optimizations](TODO.md#rain-model-performance) with the baseline
 on x86-64 and ARM64. Compare [memory per call](benchmarks/p618.md#memory-per-call)
 alongside execution time. Measure the gains from reusing calculations across

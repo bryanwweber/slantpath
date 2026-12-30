@@ -13,6 +13,8 @@ extern fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const i
 const Layout = enum {
     scalar,
     frequency,
+    low_angle,
+    rainfall,
     probability,
     strided,
     grid,
@@ -28,7 +30,8 @@ const Layout = enum {
     fn columns(layout: Layout) []const usize {
         return switch (layout) {
             .scalar => &.{},
-            .frequency => &.{0},
+            .frequency, .low_angle => &.{0},
+            .rainfall => &.{6},
             .grid => &.{1},
             .probability, .strided => &.{7},
             .varying, .varying_4 => &.{ 0, 1, 2, 3, 4, 5, 6 },
@@ -40,7 +43,7 @@ const Layout = enum {
 
     fn value(layout: Layout, input: usize, t: f64) f64 {
         return switch (layout) {
-            .frequency => 1 + 54 * t,
+            .frequency, .low_angle => 1 + 54 * t,
             .grid => 1 + 89 * t,
             .probability, .strided => 0.001 * @exp(t * @log(5000.0)),
             .scalar => unreachable,
@@ -119,7 +122,9 @@ fn measure(layout: Layout, nrows: usize, cols: usize) !void {
         row.* = .{};
         for (&row.inputs, 0..) |*value, j| row.args[j] = @ptrCast(value);
         row.args[8] = @ptrCast(&output[i * cols]);
-        if (layout == .grid) {
+        if (layout == .low_angle) {
+            row.inputs[1] = 3;
+        } else if (layout == .grid) {
             const t = fraction(i, nrows);
             row.inputs[3] = -60 + 120 * t;
             row.inputs[4] = 2 * t;
@@ -161,7 +166,7 @@ fn run() !void {
         }
         try measure(.grid, shape[0], shape[1]);
     }
-    for ([_]Layout{ .varying, .fixed_freq, .fixed_tilt, .fixed_angles }) |layout| {
+    for ([_]Layout{ .low_angle, .rainfall, .varying, .fixed_freq, .fixed_tilt, .fixed_angles }) |layout| {
         try measure(layout, 1, 100_000);
     }
     for ([_]Layout{ .varying_4, .fixed_freq_4 }) |layout| {
