@@ -75,8 +75,6 @@ one per percentage. These counts depend on the benchmark inputs. Dry
 paths and the exact 0.01% shortcut can skip work. Call counts do not
 measure the fraction of execution time spent in each function.
 
-## Local performance baseline
-
 ## Paired comparison
 
 The [experimental patch](p618-simd.patch) applies to the scalar source in
@@ -143,8 +141,10 @@ versus `0x1e8`), using the [same inspection method](p618.md#memory-per-call).
 
 Both programs reported zero maximum relative error against their scalar
 samples in every layout. The prototype passed the Zig and Python suites,
-including the 64 workbook cases, bounds checks and odd batches with dry
-or masked lanes under strict NumPy error handling. The free-threaded
+including bounds checks and odd batches with dry or masked lanes under
+strict NumPy error handling. Grouping the 64 workbook cases by percentage
+with contiguous path inputs gave a maximum relative error of 4.52 × 10⁻¹⁵
+against the workbook (tolerance 10⁻¹²). The free-threaded
 CPython 3.15t run also passed the concurrency test with the GIL disabled.
 
 ### Reproduce the comparison

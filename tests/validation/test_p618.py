@@ -50,3 +50,10 @@ def test_fixed_paths() -> None:
         assert len(group) == 8
         actual = sp.rain_attenuation(f, *(group[k] for k in path_fields[1:]), p)
         np.testing.assert_allclose(actual, group["attenuation"], rtol=1e-12)
+
+    # Structured field views have a record-sized stride. Copy the columns
+    # to exercise contiguous batches with one percentage and both frequencies.
+    for p in np.unique(rows["time_percentage"]):
+        group = rows[rows["time_percentage"] == p]
+        actual = sp.rain_attenuation(*(group[k].copy() for k in path_fields), p)
+        np.testing.assert_allclose(actual, group["attenuation"], rtol=1e-12)
