@@ -38,16 +38,17 @@ pub const Path = struct {
         // Steps 2–4. Use an effective Earth radius of 8500 km below 5°.
         const height = self.rain_height - self.station_height;
         if (height <= 0 or self.rainfall_rate_001 == 0) return .{};
-        const theta = math.degreesToRadians(self.elevation);
-        const sin = @sin(theta);
+        const angle = shared.elevation(self.elevation);
+        const sin = angle.sin;
         const slant = if (self.elevation >= 5)
             height / sin
         else
             2 * height / (@sqrt(sin * sin + 2 * height / 8500) + sin);
-        const horizontal = if (self.elevation == 90) 0 else slant * @cos(theta);
+        const horizontal = if (self.elevation == 90) 0 else slant * angle.cos;
 
         // Steps 5–6.
-        const law = shared.coefficients(f).powerLaw(self.elevation, self.polarization);
+        const tilt = shared.polarization(self.polarization);
+        const law = shared.coefficients(f).powerLawFromCosines(angle.cos, tilt);
         const gamma = law.at(self.rainfall_rate_001);
         const reduction = 1 / (1 + 0.78 * @sqrt(horizontal * gamma / f) -
             0.38 * (1 - @exp(-2 * horizontal)));
@@ -86,9 +87,15 @@ pub const Path = struct {
 /// terms lazily so dry and masked paths skip the fit and logarithms.
 pub const SharedTerms = struct {
     fixed_frequency: bool = false,
+    fixed_elevation: bool = false,
+    fixed_polarization: bool = false,
     fixed_percentage: bool = false,
     fit: ?Coefficients = null,
+    angle: ?Elevation = null,
+    cos_2tau: ?f64 = null,
     terms: ?Terms = null,
+
+    const Elevation = struct { sin: f64, cos: f64 };
 
     const Terms = struct { exponent: f64, log_ratio: f64 };
 
@@ -97,6 +104,21 @@ pub const SharedTerms = struct {
         const fit = Coefficients.init(f).?;
         if (self.fixed_frequency) self.fit = fit;
         return fit;
+    }
+
+    fn elevation(self: *SharedTerms, degrees: f64) Elevation {
+        if (self.angle) |angle| return angle;
+        const theta = math.degreesToRadians(degrees);
+        const angle: Elevation = .{ .sin = @sin(theta), .cos = @cos(theta) };
+        if (self.fixed_elevation) self.angle = angle;
+        return angle;
+    }
+
+    fn polarization(self: *SharedTerms, degrees: f64) f64 {
+        if (self.cos_2tau) |factor| return factor;
+        const factor = Coefficients.polarizationFactor(degrees);
+        if (self.fixed_polarization) self.cos_2tau = factor;
+        return factor;
     }
 
     fn percentage(self: *SharedTerms, p: f64) Terms {
