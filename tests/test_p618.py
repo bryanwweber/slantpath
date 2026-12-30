@@ -259,3 +259,32 @@ def test_dry_paths_skip_shared_terms() -> None:
             bounds_error="suppress",
         )
     np.testing.assert_equal(actual, [0, 0])
+
+
+@pytest.mark.parametrize("percentage", [0.001, 0.01, 0.1, 1.0])
+@pytest.mark.parametrize("fixed_frequency", [False, True])
+def test_odd_batch_and_fallback(percentage, fixed_frequency) -> None:
+    # Exercise a contiguous prefix before a dry or masked lane, then a tail.
+    frequency = 20 if fixed_frequency else np.linspace(5, 50, 7)
+    elevation = np.array([5, 24, 25, 35, 40, 45, 85])
+    with np.errstate(all="raise"):
+        for rate in (30, 0, np.nan):
+            rain = np.array([10, 20, 30, rate, 50, 60, 70])
+            inputs = (frequency, elevation, 45, -25, 0.5, 5, rain, percentage)
+            actual = sp.rain_attenuation(*inputs, bounds_error="nan")
+            expected = [
+                sp.rain_attenuation(*link, bounds_error="nan")
+                for link in np.broadcast(*inputs)
+            ]
+            np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
+
+
+def test_odd_probability_sweep_and_fallback() -> None:
+    with np.errstate(all="raise"):
+        for middle in (0.1, 0.01, np.nan):
+            percentages = [0.001, 0.005, 0.05, middle, 0.5, 1, 5]
+            actual = loss(time_percentage=percentages, bounds_error="nan")
+            expected = [
+                loss(time_percentage=p, bounds_error="nan") for p in percentages
+            ]
+            np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)

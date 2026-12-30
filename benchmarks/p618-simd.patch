@@ -1,0 +1,145 @@
+diff --git a/src/zig/p618.zig b/src/zig/p618.zig
+index f289cbb..02b2fe8 100644
+--- a/src/zig/p618.zig
++++ b/src/zig/p618.zig
+@@ -25,15 +25,21 @@ pub const Path = struct {
+         return prepared.predict(p, shared);
+     }
+
+-    /// Steps 1–9 and the terms of Step 10 shared by all percentages.
+-    // Inline so the native loop can discard workbook-only fields.
+-    pub inline fn prepare(self: Path, shared: *SharedTerms) ?PreparedPath {
++    fn valid(self: Path) bool {
+         const f = self.frequency;
+-        if (!math.isFinite(f) or f <= 0) return null;
++        if (!math.isFinite(f) or f <= 0) return false;
+         if (!(self.elevation >= 0 and self.elevation <= 90 and @abs(self.latitude) <= 90) or
+             !math.isFinite(self.polarization) or !math.isFinite(self.station_height) or
+             !math.isFinite(self.rain_height) or !math.isFinite(self.rainfall_rate_001) or
+-            self.rainfall_rate_001 < 0) return null;
++            self.rainfall_rate_001 < 0) return false;
++        return true;
++    }
++
++    /// Steps 1–9 and the terms of Step 10 shared by all percentages.
++    // Inline so the native loop can discard workbook-only fields.
++    pub inline fn prepare(self: Path, shared: *SharedTerms) ?PreparedPath {
++        if (!self.valid()) return null;
++        const f = self.frequency;
+
+         // Steps 2–4. Use an effective Earth radius of 8500 km below 5°.
+         const height = self.rain_height - self.station_height;
+@@ -167,6 +173,69 @@ pub const Prediction = struct {
+     attenuation: f64 = 0, // dB
+ };
+
++const Pair = @Vector(2, f64);
++
++inline fn both(x: f64) Pair {
++    return @splat(x);
++}
++
++fn extrapolate(a: Pair, log_a: Pair, sin: Pair, beta: Pair, p: Pair, exponent: Pair, ratio: Pair) Pair {
++    const adjustment = @select(f64, p < both(1), beta, both(0));
++    const power = exponent - both(0.045) * log_a - adjustment * (both(1) - p) * sin;
++    return a * @exp(-power * ratio);
++}
++
++pub fn sweepPair(path: PreparedPath, log_a: f64, p: Pair) ?Pair {
++    inline for (0..2) |i| {
++        if (!validPercentage(p[i]) or p[i] == 0.01) return null;
++    }
++    return extrapolate(both(path.base.attenuation_001), both(log_a), both(path.sin), both(path.beta_below_one), p, both(0.655) + both(0.033) * @log(p), @log(p / both(0.01)));
++}
++
++// A common percentage across two paths. Leave curved geometry, masked
++// inputs, dry paths and exceptional results to the scalar loop.
++pub fn pathPair(paths: [2]Path, p: f64, shared: *SharedTerms) ?Pair {
++    var f: Pair = undefined;
++    var theta: Pair = undefined;
++    var sin: Pair = undefined;
++    var cos: Pair = undefined;
++    var height: Pair = undefined;
++    var gamma: Pair = undefined;
++    var chi: Pair = undefined;
++    var beta: Pair = undefined;
++    inline for (paths, 0..) |path, i| {
++        if (!path.valid() or path.elevation < 5 or path.elevation == 90 or
++            path.rain_height <= path.station_height or path.rainfall_rate_001 == 0) return null;
++        f[i] = path.frequency;
++        theta[i] = path.elevation;
++        const angle = shared.elevation(path.elevation);
++        sin[i] = angle.sin;
++        cos[i] = angle.cos;
++        height[i] = path.rain_height - path.station_height;
++        const tilt = shared.polarization(path.polarization);
++        const law = shared.coefficients(path.frequency).powerLawFromCosines(angle.cos, tilt);
++        gamma[i] = law.at(path.rainfall_rate_001);
++        chi[i] = @max(0, 36 - @abs(path.latitude));
++        beta[i] = if (chi[i] == 0) 0 else if (theta[i] >= 25)
++            0.005 * chi[i]
++        else
++            0.005 * chi[i] + 1.8 - 4.25 * sin[i];
++    }
++    const slant = height / sin;
++    const horizontal = slant * cos;
++    const reduction = both(1) / (both(1) + both(0.78) * @sqrt(horizontal * gamma / f) -
++        both(0.38) * (both(1) - @exp(both(-2) * horizontal)));
++    const length = @min(slant * reduction, slant);
++    const vertical = both(1) / (both(1) + @sqrt(sin) *
++        (both(31) * (both(1) - @exp(-theta / (both(1) + chi))) *
++            @sqrt(length * gamma) / (f * f) - both(0.45)));
++    const a = gamma * (length * vertical);
++    if (p == 0.01) return a;
++    if (!@reduce(.And, a > both(0))) return null;
++    const terms = shared.percentage(p);
++    return extrapolate(a, @log(a), sin, beta, both(p), both(terms.exponent), both(terms.log_ratio));
++}
++
+ const example: Path = .{
+     .frequency = 20,
+     .elevation = 25,
+diff --git a/src/zig/root.zig b/src/zig/root.zig
+index 6f2a322..877b3a1 100644
+--- a/src/zig/root.zig
++++ b/src/zig/root.zig
+@@ -62,6 +62,17 @@ export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const i
+         // Keep zero loss on the scalar shortcut so the optimizer cannot hoist
+         // log(0) above the loop and signal a NumPy floating-point error.
+         if (fixed != null and fixed.?.base.attenuation_001 != 0) {
++            if (strides[7] == 8 and strides[8] == 8 and first + 1 < n) {
++                const log_a = @log(fixed.?.base.attenuation_001);
++                while (first + 1 < n) : (first += 2) {
++                    const pair = p618.sweepPair(fixed.?, log_a, .{
++                        element(args[7], 8, first).*,
++                        element(args[7], 8, first + 1).*,
++                    }) orelse break;
++                    element(args[8], 8, first).* = pair[0];
++                    element(args[8], 8, first + 1).* = pair[1];
++                }
++            }
+             for (first..n) |i| {
+                 const result = fixed.?.predict(element(args[7], strides[7], i).*, &shared);
+                 element(args[8], strides[8], i).* = if (result) |r| r.attenuation else std.math.nan(f64);
+@@ -69,6 +80,21 @@ export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const i
+             return;
+         }
+     }
++    if (shared.fixed_percentage and strides[8] == 8) pairs: {
++        for (strides[0..7]) |stride| {
++            if (stride != 0 and stride != 8) break :pairs;
++        }
++        const p = element(args[7], 0, 0).*;
++        if (!(p >= 0.001 and p <= 5)) break :pairs;
++        while (first + 1 < n) : (first += 2) {
++            const pair = p618.pathPair(.{
++                pathAt(args, strides, first),
++                pathAt(args, strides, first + 1),
++            }, p, &shared) orelse break;
++            element(args[8], 8, first).* = pair[0];
++            element(args[8], 8, first + 1).* = pair[1];
++        }
++    }
+     for (first..n) |i| {
+         const path = pathAt(args, strides, i);
+         const result = path.predictWith(element(args[7], strides[7], i).*, &shared);
