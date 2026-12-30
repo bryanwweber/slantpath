@@ -31,6 +31,9 @@ additional code is worthwhile.
   on x86-64 and ARM64. Run each pair on the same machine with identical
   inputs and build settings. Compare public API and native Zig timings,
   peak traced bytes, output size and native stack use.
+- [ ] Document when to use threads with Slantpath. Compare a single broadcast
+  call with splitting work across threads on GIL-enabled and free-threaded
+  Python. Include an example with shared read-only inputs and separate results.
 
 ### Lower-priority follow-ups
 
