@@ -70,6 +70,9 @@ def cases() -> Iterator[tuple[str, Inputs]]:
                 0.1,
             ),
         )
+    # Compare the curved path below 5° with the regular 35° sweep.
+    yield "low_angle", (np.linspace(1, 55, 100_000), 3.0, *path[1:], 0.1)
+    yield "rainfall", (20.0, *path[:-1], np.linspace(10, 100, 100_000), 0.1)
     yield from many_paths()
 
 
