@@ -17,24 +17,48 @@ const Layout = enum {
     strided,
     grid,
 
-    fn sweepInput(layout: Layout) ?usize {
+    varying,
+    fixed_freq,
+    fixed_tilt,
+    fixed_angles,
+    varying_4,
+    fixed_freq_4,
+
+    // Input indices that vary along a row, in model argument order.
+    fn columns(layout: Layout) []const usize {
         return switch (layout) {
-            .scalar => null,
-            .frequency => 0,
-            .grid => 1,
-            .probability, .strided => 7,
+            .scalar => &.{},
+            .frequency => &.{0},
+            .grid => &.{1},
+            .probability, .strided => &.{7},
+            .varying, .varying_4 => &.{ 0, 1, 2, 3, 4, 5, 6 },
+            .fixed_freq, .fixed_freq_4 => &.{ 1, 2, 3, 4, 5, 6 },
+            .fixed_tilt => &.{ 1, 3, 4, 5, 6 },
+            .fixed_angles => &.{ 3, 4, 5, 6 },
         };
     }
 
-    fn sweepValue(layout: Layout, t: f64) f64 {
+    fn value(layout: Layout, input: usize, t: f64) f64 {
         return switch (layout) {
             .frequency => 1 + 54 * t,
             .grid => 1 + 89 * t,
             .probability, .strided => 0.001 * @exp(t * @log(5000.0)),
             .scalar => unreachable,
+            else => switch (input) {
+                0 => 5 + 45 * t,
+                1 => 5 + 80 * t,
+                2 => 90 * t,
+                3 => -60 + 120 * t,
+                4 => 2 * t,
+                5 => 4 + t,
+                6 => 10 + 90 * t,
+                else => unreachable,
+            },
         };
     }
 };
+
+const percentages = [_]f64{ 0.001, 0.01, 0.1, 1.0 };
 
 const Row = struct {
     inputs: [8]f64 = .{ 20, 35, 45, -25, 0.5, 5, 30, 0.1 },
@@ -56,8 +80,8 @@ fn checkSamples(layout: Layout, rows: []const Row, cols: usize, output: []const 
     for (0..samples) |i| {
         const pos = if (samples == 1) 0 else i * (output.len - 1) / (samples - 1);
         var link = rows[pos / cols].inputs;
-        if (layout.sweepInput()) |input| {
-            link[input] = layout.sweepValue(fraction(pos % cols, cols));
+        for (layout.columns()) |input| {
+            link[input] = layout.value(input, fraction(pos % cols, cols));
         }
         var expected: f64 = undefined;
         var args: [9][*]u8 = undefined;
@@ -70,26 +94,25 @@ fn checkSamples(layout: Layout, rows: []const Row, cols: usize, output: []const 
     return max_error;
 }
 
-fn measure(layout: Layout, stations: usize, angles: usize) !void {
+fn measure(layout: Layout, nrows: usize, cols: usize) !void {
     const allocator = std.heap.c_allocator;
-    const size = stations * angles;
-    const nrows = if (layout == .grid) stations else 1;
-    const cols = size / nrows;
+    const size = nrows * cols;
     const rows = try allocator.alloc(Row, nrows);
     defer allocator.free(rows);
     const output = try allocator.alloc(f64, size);
     defer allocator.free(output);
-    const sweep = try allocator.alloc(f64, if (layout == .strided) cols * 2 else cols);
-    defer allocator.free(sweep);
+    const span = if (layout == .strided) cols * 2 else cols;
+    const data = try allocator.alloc(f64, layout.columns().len * span);
+    defer allocator.free(data);
 
-    // A zero byte stride broadcasts the row's scalar value.
+    // Each varying input has its own contiguous buffer shared by all rows.
     var strides = [_]isize{0} ** 9;
     strides[8] = @sizeOf(f64);
-    if (layout.sweepInput()) |input| {
+    for (layout.columns(), 0..) |input, j| {
         strides[input] = if (layout == .strided) -16 else 8;
         for (0..cols) |i| {
-            const index = if (layout == .strided) sweep.len - 1 - 2 * i else i;
-            sweep[index] = layout.sweepValue(fraction(i, cols));
+            const index = if (layout == .strided) span - 1 - 2 * i else i;
+            data[j * span + index] = layout.value(input, fraction(i, cols));
         }
     }
     for (rows, 0..) |*row, i| {
@@ -101,9 +124,12 @@ fn measure(layout: Layout, stations: usize, angles: usize) !void {
             row.inputs[3] = -60 + 120 * t;
             row.inputs[4] = 2 * t;
             row.inputs[6] = 10 + 90 * t;
+        } else if (layout == .varying_4 or layout == .fixed_freq_4) {
+            row.inputs[7] = percentages[i];
         }
-        if (layout.sweepInput()) |input| {
-            row.args[input] = @ptrCast(if (layout == .strided) &sweep[sweep.len - 1] else &sweep[0]);
+        for (layout.columns(), 0..) |input, j| {
+            const start = if (layout == .strided) span - 1 else 0;
+            row.args[input] = @ptrCast(&data[j * span + start]);
         }
     }
 
@@ -130,9 +156,16 @@ fn run() !void {
     _ = std.c.printf("layout          links  calls    us/call   Mlinks/s   max rel error\n");
     try measure(.scalar, 1, 1);
     for ([_][2]usize{ .{ 4, 4 }, .{ 8, 8 }, .{ 16, 16 }, .{ 100, 1000 }, .{ 1000, 1000 } }) |shape| {
-        for ([_]Layout{ .frequency, .probability, .strided, .grid }) |layout| {
-            try measure(layout, shape[0], shape[1]);
+        for ([_]Layout{ .frequency, .probability, .strided }) |layout| {
+            try measure(layout, 1, shape[0] * shape[1]);
         }
+        try measure(.grid, shape[0], shape[1]);
+    }
+    for ([_]Layout{ .varying, .fixed_freq, .fixed_tilt, .fixed_angles }) |layout| {
+        try measure(layout, 1, 100_000);
+    }
+    for ([_]Layout{ .varying_4, .fixed_freq_4 }) |layout| {
+        try measure(layout, percentages.len, 100_000);
     }
 }
 

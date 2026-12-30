@@ -46,6 +46,8 @@ export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const i
     const n: usize = @intCast(count);
     var shared: p618.SharedTerms = .{
         .fixed_frequency = n > 1 and strides[0] == 0,
+        .fixed_elevation = n > 1 and strides[1] == 0,
+        .fixed_polarization = n > 1 and strides[2] == 0,
         .fixed_percentage = n > 1 and strides[7] == 0,
     };
     var first: usize = 0;

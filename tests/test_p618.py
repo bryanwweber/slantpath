@@ -214,15 +214,21 @@ def test_leading_masked_percentages() -> None:
 
 @pytest.mark.parametrize("fixed_frequency", [True, False])
 @pytest.mark.parametrize("fixed_percentage", [True, False])
-def test_many_paths(fixed_frequency, fixed_percentage) -> None:
+@pytest.mark.parametrize("fixed_elevation", [True, False])
+@pytest.mark.parametrize("fixed_tilt", [True, False])
+def test_many_paths(
+    fixed_frequency, fixed_percentage, fixed_elevation, fixed_tilt
+) -> None:
     frequency = 20 if fixed_frequency else np.linspace(5, 50, 7)
     percentage = 0.1 if fixed_percentage else np.geomspace(0.001, 5, 7)
-    elevation = np.array([90, 45, 24, 3, 30, 15, 5])[::-1]
+    elevation = 35 if fixed_elevation else np.array([90, 45, 24, 3, 30, 15, 5])[::-1]
+    tilt = -210 if fixed_tilt else np.array([0, -45, 90, 1, 225, 20, -210])[::-1]
     rain = [0, 30, 50, -1, 10, 0, 20]
     with np.errstate(all="raise"):
         actual = loss(
             frequency=frequency,
             elevation=elevation,
+            polarization=tilt,
             rainfall_rate_001=rain,
             time_percentage=percentage,
             bounds_error="nan",
@@ -231,11 +237,14 @@ def test_many_paths(fixed_frequency, fixed_percentage) -> None:
             loss(
                 frequency=f,
                 elevation=e,
+                polarization=t,
                 rainfall_rate_001=r,
                 time_percentage=p,
                 bounds_error="nan",
             )
-            for f, e, r, p in np.broadcast(frequency, elevation, rain, percentage)
+            for f, e, t, r, p in np.broadcast(
+                frequency, elevation, tilt, rain, percentage
+            )
         ]
     np.testing.assert_allclose(actual, expected, rtol=1e-12)
 

@@ -10,6 +10,8 @@ link budgets are outside the package scope.
 Slantpath predicts annual fixed-path rain attenuation in dB (P.618-14)
 and specific rain attenuation in dB/km (P.838-3). Both Python functions
 support scalar and broadcast inputs through compiled NumPy ufuncs.
+Tests compare concurrent calls with sequential results on both GIL-enabled
+and free-threaded Python.
 The [P.618 benchmarks](benchmarks/p618.md) measure the public API and
 the native Zig loop separately for the rain model performance checkpoint. See
 [TODO.md](TODO.md) for the active checklist and
@@ -29,10 +31,11 @@ losses against all 64 fixed-path workbook cases with P.837-7 rainfall rates.
 
 **Performance checkpoint.**
 [Many-path calculations](benchmarks/p618.md#reuse-across-paths) share
-frequency and percentage terms across broadcast inputs. Fixed-path
-probability sweeps reuse the attenuation at 0.01%. Prioritize local x86-64
-profiling of many paths at one or a few percentages. Before adding map
-lookups, compare promising
+frequency, angle and percentage terms across broadcast inputs. Fixed-path
+probability sweeps reuse the attenuation at 0.01%. The
+[many-path benchmarks](benchmarks/p618.md#angle-reuse-across-paths)
+cover one or four percentages per path. Before adding map lookups,
+compare promising
 [rain model optimizations](TODO.md#rain-model-performance) with the baseline
 on x86-64 and ARM64. Compare [memory per call](benchmarks/p618.md#memory-per-call)
 alongside execution time. Measure the gains from reusing calculations across

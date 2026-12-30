@@ -13,13 +13,10 @@ For P.838 on Linux x86-64, a four-lane prototype reduced the time for
 gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
-- [ ] Profile many paths at one or a few percentages on local x86-64.
-  Measure CPU time and peak allocations together. Start with repeated
-  geometry and polarization calculations in the native loop.
-- [ ] Add permanent benchmark coverage for varying paths at one or a few
-  percentages, including cases where every path has a different frequency.
-- [ ] Measure reuse of geometry across frequency sweeps. Keep the fused
-  strided fallback and repeat the 256-frequency comparison locally.
+- [ ] Measure reuse of slant and horizontal distances across frequency
+  sweeps on local x86-64, building on the
+  [angle reuse results](benchmarks/p618.md#angle-reuse-across-paths).
+  Keep the fused strided fallback.
 - [ ] Compare the best scalar implementation with compiler auto-vectorization
   and an explicit Zig `@Vector` prototype, including fixed-path probability
   sweeps that already reuse attenuation at 0.01%.
@@ -34,6 +31,9 @@ additional code is worthwhile.
   on x86-64 and ARM64. Run each pair on the same machine with identical
   inputs and build settings. Compare public API and native Zig timings,
   peak traced bytes, output size and native stack use.
+- [ ] Document when to use threads with Slantpath. Compare a single broadcast
+  call with splitting work across threads on GIL-enabled and free-threaded
+  Python. Include an example with shared read-only inputs and separate results.
 
 ### Lower-priority follow-ups
 

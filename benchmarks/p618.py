@@ -27,6 +27,22 @@ type Inputs = tuple[
 SHAPES = ((4, 4), (8, 8), (16, 16), (100, 1000), (1000, 1000))
 
 
+def many_paths() -> Iterator[tuple[str, Inputs]]:
+    """Broadcast one or four percentages over the same 100,000 paths."""
+    x = np.linspace(0, 1, 100_000)
+    frequency = 5 + 45 * x
+    elevation = 5 + 80 * x
+    tilt = 90 * x
+    sites = (-60 + 120 * x, 2 * x, 4 + x, 10 + 90 * x)
+    yield "varying", (frequency, elevation, tilt, *sites, 0.1)
+    yield "fixed_freq", (20.0, elevation, tilt, *sites, 0.1)
+    yield "fixed_tilt", (20.0, elevation, 45.0, *sites, 0.1)
+    yield "fixed_angles", (20.0, 35.0, 45.0, *sites, 0.1)
+    percentages = np.array([0.001, 0.01, 0.1, 1.0])[:, None]
+    yield "varying_4", (frequency, elevation, tilt, *sites, percentages)
+    yield "fixed_freq_4", (20.0, elevation, tilt, *sites, percentages)
+
+
 def cases() -> Iterator[tuple[str, Inputs]]:
     """Yield inputs in rain_attenuation argument order, outside the timed loop."""
     path = (35.0, 45.0, -25.0, 0.5, 5.0, 30.0)
@@ -54,6 +70,7 @@ def cases() -> Iterator[tuple[str, Inputs]]:
                 0.1,
             ),
         )
+    yield from many_paths()
 
 
 def check_samples(inputs: Inputs, result: ArrayLike) -> float:

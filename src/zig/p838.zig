@@ -76,15 +76,23 @@ pub const Coefficients = struct {
         return math.degreesToRadians(reduced);
     }
 
+    pub fn polarizationFactor(tilt: f64) f64 {
+        return @cos(2 * periodicRadians(tilt));
+    }
+
     /// Equations (4) and (5). Both angles are in degrees.
     pub fn powerLaw(self: Coefficients, elevation: f64, polarization: f64) PowerLaw {
         if (!math.isFinite(elevation) or !math.isFinite(polarization)) {
             return .{ .k = math.nan(f64), .alpha = math.nan(f64) };
         }
+        return self.powerLawFromCosines(@cos(periodicRadians(elevation)), polarizationFactor(polarization));
+    }
+
+    /// P.618 already needs cos(θ) for its horizontal path length.
+    pub fn powerLawFromCosines(self: Coefficients, cos_theta: f64, cos_2tau: f64) PowerLaw {
         const h = self.horizontal;
         const v = self.vertical;
-        const cos_theta = @cos(periodicRadians(elevation));
-        const weight = cos_theta * cos_theta * @cos(2 * periodicRadians(polarization));
+        const weight = cos_theta * cos_theta * cos_2tau;
         const kh = h.k * (1 + weight);
         const kv = v.k * (1 - weight);
         return .{
