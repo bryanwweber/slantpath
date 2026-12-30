@@ -66,3 +66,42 @@ sweep prepares one path with 23 exponentials including the fit, then uses
 one per percentage. These counts depend on the benchmark inputs. Dry
 paths and the exact 0.01% shortcut can skip work. Call counts do not
 measure the fraction of execution time spent in each function.
+
+## Local performance baseline
+
+Use the [standard timing and memory commands](../README.md#python-development)
+to rerun the control alongside any candidate. The measurements here used
+one pinned logical CPU on an Intel Core i5-1240P with Linux x86-64, Zig
+0.16.0, CPython 3.15.2 with the GIL and NumPy 2.5.5. The uninstrumented
+release build ran three times. Each entry is the median of the three
+five-round medians. Times cover a whole batch in microseconds. Peak
+bytes include the API output and exclude preallocated inputs.
+
+| Layout | Predictions | API µs | Zig µs | Peak bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Scalar | 1 | 2.89 | 0.173 | 1,240 |
+| Frequency | 16 | 6.21 | 2.512 | 1,256 |
+| Probability | 16 | 4.04 | 0.375 | 1,256 |
+| Site grid | 16 | 8.11 | 1.432 | 3,816 |
+| Frequency | 100,000 | 15,643.48 | 15,522.212 | 801,128 |
+| Low angle | 100,000 | 15,772.13 | 15,639.057 | 801,128 |
+| Rainfall | 100,000 | 5,272.04 | 5,139.695 | 801,128 |
+| Probability | 100,000 | 1,358.22 | 1,289.004 | 801,128 |
+| Strided | 100,000 | 1,402.88 | 1,289.164 | 801,128 |
+| Site grid | 100,000 | 6,295.70 | 6,184.836 | 1,059,616 |
+| `varying` | 100,000 | 17,452.28 | 17,010.168 | 800,504 |
+| `fixed_freq` | 100,000 | 7,255.09 | 7,012.108 | 800,608 |
+| `fixed_tilt` | 100,000 | 6,449.53 | 6,192.985 | 800,712 |
+| `fixed_angles` | 100,000 | 5,379.95 | 5,156.717 | 800,816 |
+| `varying_4` | 400,000 | 65,933.49 | 65,768.979 | 3,203,272 |
+| `fixed_freq_4` | 400,000 | 25,930.28 | 25,640.623 | 3,203,376 |
+
+All 29 layouts matched their scalar samples exactly in both programs.
+The installed P.618 entry point reserved 488 stack bytes, measured as
+in the [memory comparison](p618.md#memory-per-call).
+
+For the first explicit SIMD experiment, compare `fixed_freq` and
+`varying` on the same machine. These cases differ only in frequency
+input, so they expose how coefficient reuse changes the work per link.
+Include the probability sweep to test Step 10 on its own prepared path.
+Check small batches and non-multiple lengths before considering adoption.

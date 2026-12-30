@@ -13,13 +13,11 @@ For P.838 on Linux x86-64, a four-lane prototype reduced the time for
 gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
-- [ ] Inspect the optimized scalar loop on local x86-64 for compiler
-  auto-vectorization. Use the
-  [fixed-geometry results](benchmarks/p618.md#fixed-geometry-sweeps)
-  and many-path cases as baselines.
-- [ ] Compare an explicit Zig `@Vector` prototype with the scalar loop,
-  including fixed-path probability sweeps that already reuse attenuation
-  at 0.01%. Keep the fused strided fallback.
+- [ ] Compare an explicit Zig `@Vector` prototype with the
+  [x86-64 scalar baseline](benchmarks/p618-vectorization.md) on the
+  same local machine. Start with `fixed_freq` and `varying` to isolate
+  coefficient reuse. Include fixed-path probability sweeps that already
+  reuse attenuation at 0.01%. Keep the fused strided fallback.
 - [ ] Check all paths against the same reference cases and bounds tests.
   Cover contiguous and broadcast inputs, scalar tails, and the general
   strided fallback.

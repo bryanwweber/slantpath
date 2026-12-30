@@ -148,6 +148,8 @@ cases call it once per percentage across all paths. The Linux x86-64
 and ARM64 benchmark jobs run both measurements and publish their medians
 in the CI summaries. See the [baseline results](benchmarks/p618.md).
 Shared runner timings are indicative and can vary.
+The [x86-64 compiler inspection](benchmarks/p618-vectorization.md) shows
+how to inspect the optimized LLVM IR and assembly for these workloads.
 
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 

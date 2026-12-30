@@ -36,13 +36,14 @@ probability sweeps reuse the attenuation at 0.01%. The
 [many-path benchmarks](benchmarks/p618.md#angle-reuse-across-paths)
 cover one or four percentages per path. The
 [fixed-geometry comparison](benchmarks/p618.md#fixed-geometry-sweeps)
-keeps the existing scalar loop as the baseline for SIMD evaluation.
-Before adding map lookups, compare promising
+supports keeping the existing scalar loop. The
+[x86-64 compiler inspection](benchmarks/p618-vectorization.md) found
+one prediction per iteration in both P.618 loops. Next, compare explicit
+SIMD against that baseline. Before adding map lookups, compare promising
 [rain model optimizations](TODO.md#rain-model-performance) with the baseline
 on x86-64 and ARM64. Compare [memory per call](benchmarks/p618.md#memory-per-call)
-alongside execution time. Measure the gains from reusing calculations across
-broadcast inputs and from explicit SIMD with Zig `@Vector`. Record the
-decision even if the scalar implementation remains the best choice.
+alongside execution time. Record the decision even if the scalar
+implementation remains the best choice.
 
 ### 2. Publish validation results
 
