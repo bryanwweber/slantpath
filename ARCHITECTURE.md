@@ -108,9 +108,11 @@ and latitude adjustment are then constant. Validate each percentage
 separately, including on dry paths. Keep the scalar shortcut for zero
 attenuation so an optimized loop cannot evaluate the logarithm of zero.
 
-When paths vary, independently reuse the P.838 coefficient fit for a
-broadcast frequency and the Step 10 logarithmic terms for a broadcast
-percentage. Keep this state local to the inner loop and initialize it
+When paths vary, independently reuse the P.838 coefficient fit, elevation
+sine and cosine, polarization factor and Step 10 logarithmic terms when
+their respective inputs have zero stride. Pass the elevation cosine from
+the path geometry to P.838 to avoid computing it twice even when every
+angle varies. Keep this state local to the inner loop and initialize it
 only when needed. Eager calculations can raise floating-point errors
 for masked inputs or zero-loss paths that require no fit or extrapolation.
 

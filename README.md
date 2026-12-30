@@ -125,7 +125,10 @@ setup, native stack space and any untraced allocations. See the
 
 Compare frequency sweeps, probability sweeps, the same probabilities with
 a negative stride of two elements, and grids of stations by elevation.
-The maximum relative error compares up to 17 evenly spaced results per
+The [many-path cases](benchmarks/p618.md#angle-reuse-across-paths) also
+compare one and four percentages across 100,000 paths. In both tables
+the links column counts predictions, so four percentages give 400,000
+links. The maximum relative error compares up to 17 evenly spaced results per
 layout with scalar calls. Run the validation tests above for the independent
 workbook comparison.
 
@@ -136,7 +139,8 @@ uv run --locked python-zig build bench -Doptimize=ReleaseFast -Dcpu=baseline
 ```
 
 The timer covers calls to the compiled loop with preallocated inputs and
-outputs. A site grid calls the loop once per station. The Linux x86-64
+outputs. A site grid calls the loop once per station. The four-percentage
+cases call it once per percentage across all paths. The Linux x86-64
 and ARM64 benchmark jobs run both measurements and publish their medians
 in the CI summaries. See the [baseline results](benchmarks/p618.md).
 Shared runner timings are indicative and can vary.
