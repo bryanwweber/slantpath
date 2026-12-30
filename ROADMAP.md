@@ -37,13 +37,11 @@ probability sweeps reuse the attenuation at 0.01%. The
 cover one or four percentages per path. The
 [fixed-geometry comparison](benchmarks/p618.md#fixed-geometry-sweeps)
 supports keeping the existing scalar loop. The
-[x86-64 compiler inspection](benchmarks/p618-vectorization.md) found
-one prediction per iteration in both P.618 loops. Next, compare explicit
-SIMD against that baseline. Before adding map lookups, compare promising
-[rain model optimizations](TODO.md#rain-model-performance) with the baseline
-on x86-64 and ARM64. Compare [memory per call](benchmarks/p618.md#memory-per-call)
-alongside execution time. Record the decision even if the scalar
-implementation remains the best choice.
+[x86-64 SIMD experiment](benchmarks/p618-vectorization.md) met the 20%
+throughput target for many paths at fixed frequency. Keep the scalar
+release loop pending [ARM64 and small-grid checks](TODO.md#rain-model-performance).
+Compare [memory per call](benchmarks/p618.md#memory-per-call) alongside
+execution time and document when to split work across threads.
 
 ### 2. Publish validation results
 

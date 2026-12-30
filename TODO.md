@@ -13,28 +13,16 @@ For P.838 on Linux x86-64, a four-lane prototype reduced the time for
 gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
-- [ ] Compare an explicit Zig `@Vector` prototype with the
-  [scalar control from PR #14](benchmarks/p618-vectorization.md). Rerun
-  both locally on x86-64 with `ReleaseFast` and `-Dcpu=baseline`. Keep
-  compiler comparisons, CPU dispatch and wheel variants outside this step.
-  Prioritize many paths at one or a few percentages. Start with
-  `fixed_freq` and `varying` to isolate coefficient reuse. Include the
-  four-percentage cases and fixed-path probability sweeps. Inspect whether
-  the prototype still makes scalar math calls. Keep the fused strided fallback.
-- [ ] Check all paths against the same reference cases and bounds tests.
-  Cover contiguous and broadcast inputs, scalar tails, negative strides,
-  masked values and dry paths under strict NumPy error handling. Keep
-  shared calculations local to each loop. Run the full suite on CPython
-  3.15t with the GIL disabled, including the
-  [concurrent prediction test](tests/test_threading.py).
-- [ ] Record hardware, build settings, timings, numerical errors, and the
-  adoption decision. Target at least 20% higher throughput than the best
-  baseline without explicit SIMD on representative large workloads, with
-  no meaningful regression for scalar calls or small batches.
-- [ ] Compare promising candidates against the [P.618 baselines](benchmarks/p618.md)
-  on x86-64 and ARM64. Run each pair on the same machine with identical
-  inputs and build settings. Compare public API and native Zig timings,
-  peak traced bytes, output size and native stack use.
+- [ ] Compare the [two-lane prototype](benchmarks/p618-vectorization.md)
+  against the same scalar revision on ARM64. Run both builds on the same
+  runner with baseline CPU settings. Compare API and native timings,
+  traced memory, stack use and numerical error. Repeat the tests on 3.15t.
+- [ ] Before adoption, investigate the 16-link grid slowdown and larger
+  stack frame on x86-64. Measure rows with early dry or masked lanes and
+  low elevations. Try bypassing SIMD for short rows. Decide which loops
+  justify their complexity against the 20% throughput target on large
+  representative workloads without meaningful scalar or small regressions.
+  Remove or refresh the experimental patch when the decision is final.
 - [ ] Document when to use threads with Slantpath. Compare a single broadcast
   call with splitting work across threads on GIL-enabled and free-threaded
   Python. Include an example with shared read-only inputs and separate results.
