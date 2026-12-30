@@ -125,6 +125,9 @@ setup, native stack space and any untraced allocations. See the
 
 Compare frequency sweeps, probability sweeps, the same probabilities with
 a negative stride of two elements, and grids of stations by elevation.
+Two [fixed-geometry cases](benchmarks/p618.md#fixed-geometry-sweeps) use
+100,000 links. Compare `low_angle` at 3° with `frequency` at 35° to cover
+both distance formulas. The `rainfall` sweep holds frequency at 20 GHz.
 The [many-path cases](benchmarks/p618.md#angle-reuse-across-paths) also
 compare one and four percentages across 100,000 paths. In both tables
 the links column counts predictions, so four percentages give 400,000

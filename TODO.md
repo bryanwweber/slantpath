@@ -13,13 +13,13 @@ For P.838 on Linux x86-64, a four-lane prototype reduced the time for
 gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
-- [ ] Measure reuse of slant and horizontal distances across frequency
-  sweeps on local x86-64, building on the
-  [angle reuse results](benchmarks/p618.md#angle-reuse-across-paths).
-  Keep the fused strided fallback.
-- [ ] Compare the best scalar implementation with compiler auto-vectorization
-  and an explicit Zig `@Vector` prototype, including fixed-path probability
-  sweeps that already reuse attenuation at 0.01%.
+- [ ] Inspect the optimized scalar loop on local x86-64 for compiler
+  auto-vectorization. Use the
+  [fixed-geometry results](benchmarks/p618.md#fixed-geometry-sweeps)
+  and many-path cases as baselines.
+- [ ] Compare an explicit Zig `@Vector` prototype with the scalar loop,
+  including fixed-path probability sweeps that already reuse attenuation
+  at 0.01%. Keep the fused strided fallback.
 - [ ] Check all paths against the same reference cases and bounds tests.
   Cover contiguous and broadcast inputs, scalar tails, and the general
   strided fallback.
