@@ -1,7 +1,8 @@
-"""Measure fixed-path rain prediction through the public Python API."""
+"""Measure time and peak allocations for public P.618 predictions."""
 
 import platform
-from collections.abc import Iterator
+import tracemalloc
+from collections.abc import Callable, Iterator
 from functools import partial
 from statistics import median
 from timeit import repeat
@@ -73,20 +74,40 @@ def check_samples(inputs: Inputs, result: ArrayLike) -> float:
     return float(np.max(np.abs(actual - expected) / expected))
 
 
+def peak_bytes(predict: Callable[[], ArrayLike]) -> int:
+    """Trace one warmed call, excluding inputs and the timing harness."""
+    if tracemalloc.is_tracing():
+        raise RuntimeError("Run the benchmark without an external tracemalloc session")
+    tracemalloc.start()
+    try:
+        predict()
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
 def benchmark() -> None:
     print(
         f"{platform.system()} {platform.machine()}, Python {platform.python_version()}, NumPy {np.__version__}"
     )
-    print("layout          links  calls   us/call   Mlinks/s   max rel error")
+    print(
+        "layout          links  calls   us/call   Mlinks/s   max rel error   output B     peak B"
+    )
     for layout, inputs in cases():
         predict = partial(sp.rain_attenuation, *inputs)
         result = predict()
         error = check_samples(inputs, result)
         size = np.size(result)
+        output_bytes = result.nbytes
+        del result
         calls = min(1000, max(1, 100_000 // size))
         seconds = median(repeat(predict, number=calls, repeat=5)) / calls
+        peak = median(peak_bytes(predict) for _ in range(5))
+        if peak < output_bytes:
+            raise RuntimeError("The allocation tracer missed the NumPy output buffer")
         print(
             f"{layout:<12} {size:>8} {calls:>6} {seconds * 1e6:>9.2f} {size / seconds / 1e6:>10.3f} {error:>15.2e}"
+            f" {output_bytes:>10} {peak:>10}"
         )
 
 
