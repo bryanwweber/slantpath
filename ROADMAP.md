@@ -33,7 +33,8 @@ frequency and percentage terms across broadcast inputs. Fixed-path
 probability sweeps reuse the attenuation at 0.01%. Before adding map
 lookups, compare the remaining
 [rain model optimizations](TODO.md#rain-model-performance) with the baseline
-on x86-64 and ARM64. Measure the gains from reusing calculations across
+on x86-64 and ARM64. Compare [memory per call](benchmarks/p618.md#memory-per-call)
+alongside execution time. Measure the gains from reusing calculations across
 broadcast inputs and from explicit SIMD with Zig `@Vector`. Record the
 decision even if the scalar implementation remains the best choice.
 

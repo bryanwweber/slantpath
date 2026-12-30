@@ -122,6 +122,11 @@ do not distort the comparison. Check samples against scalar calls outside
 the timed region. Report medians without a timing threshold because shared
 runner performance varies.
 
+Measure the public call's peak traced allocation for the same layouts in
+separate rounds so tracing overhead cannot affect the timed calls. Report
+the output payload alongside the peak to expose the cost of temporary
+arrays. Check native stack use separately when changing the compiled loop.
+
 ## Distribution
 
 Keep the ITU-R reference collection separate from the installable package.

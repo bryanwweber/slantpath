@@ -16,6 +16,10 @@ additional code is worthwhile.
 - [ ] Compare each optimization against the [P.618 baselines](benchmarks/p618.md)
   on the same x86-64 and ARM64 machines. Repeat the public API and native
   Zig timings with the same inputs and build settings for each candidate.
+  Compare peak traced bytes against output size and check native stack use.
+- [ ] Automate native stack comparisons on both architectures. The current
+  [memory comparison](benchmarks/p618.md#memory-per-call) includes a manual
+  x86-64 check of the P.618 entry point.
 - [ ] Investigate [ARM64 native timings](benchmarks/p618.md#local-x86-64-short-calls)
   for scalar and 16-frequency inputs. Recheck API timings with the shared
   type tuple and longer rounds. Repeat the 256-frequency comparison on x86-64.
