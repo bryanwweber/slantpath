@@ -14,13 +14,19 @@ gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
 - [ ] Compare an explicit Zig `@Vector` prototype with the
-  [x86-64 scalar baseline](benchmarks/p618-vectorization.md) on the
-  same local machine. Start with `fixed_freq` and `varying` to isolate
-  coefficient reuse. Include fixed-path probability sweeps that already
-  reuse attenuation at 0.01%. Keep the fused strided fallback.
+  [scalar control from PR #14](benchmarks/p618-vectorization.md). Rerun
+  both locally on x86-64 with `ReleaseFast` and `-Dcpu=baseline`. Keep
+  compiler comparisons, CPU dispatch and wheel variants outside this step.
+  Prioritize many paths at one or a few percentages. Start with
+  `fixed_freq` and `varying` to isolate coefficient reuse. Include the
+  four-percentage cases and fixed-path probability sweeps. Inspect whether
+  the prototype still makes scalar math calls. Keep the fused strided fallback.
 - [ ] Check all paths against the same reference cases and bounds tests.
-  Cover contiguous and broadcast inputs, scalar tails, and the general
-  strided fallback.
+  Cover contiguous and broadcast inputs, scalar tails, negative strides,
+  masked values and dry paths under strict NumPy error handling. Keep
+  shared calculations local to each loop. Run the full suite on CPython
+  3.15t with the GIL disabled, including the
+  [concurrent prediction test](tests/test_threading.py).
 - [ ] Record hardware, build settings, timings, numerical errors, and the
   adoption decision. Target at least 20% higher throughput than the best
   baseline without explicit SIMD on representative large workloads, with

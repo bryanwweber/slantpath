@@ -22,3 +22,28 @@ the next concrete steps as milestones advance.
 Use [README.md](README.md) for the current uv development and verification
 commands. Consult the [ITU-R catalog](itu-r/CATALOG.md) for model revisions,
 data sources, and validation caveats when working on propagation models.
+
+## Roadmap and pull request workflow
+
+- When resuming, check the branch, working tree, and open PRs. Follow up
+  on an existing PR before starting its successor. After a merge, fast-forward
+  `main` from upstream and create a dedicated feature branch. Preserve local
+  data and unrelated changes.
+- Choose one reviewable step from the active milestone. Commit at logical
+  intervals. Leave independent tasks for later PRs and add a concrete TODO
+  for any unfinished part of a task.
+- Ask about consequential ambiguities. If a proposed change would break a
+  model assumption or weaken correctness, explain the problem and offer an
+  alternative before implementing it.
+- When authorized to publish a PR, use the configured GitHub App bot and
+  request a GitHub review from `bryanwweber` at creation so the maintainer
+  gets notified. Leave approval and merging to humans.
+- At PR creation, also spawn an independent high-reasoning reviewer with
+  fresh context. Give it the PR, repository instructions, and review task
+  without briefing it on the author's reasoning. Have it post findings
+  directly on the PR, or a short summary if it finds no issues. Prefix
+  every reviewer comment with `Reviewer #N`. Number reviewers from 1 on
+  each PR and keep the same number for all comments by that reviewer.
+- Evaluate both human and agent feedback. Address findings, verify fixes,
+  push authorized updates, and reply on GitHub where useful. Check CI
+  and report outstanding failures or pending checks.
