@@ -30,8 +30,9 @@ losses against all 64 fixed-path workbook cases with P.837-7 rainfall rates.
 **Performance checkpoint.**
 [Many-path calculations](benchmarks/p618.md#reuse-across-paths) share
 frequency and percentage terms across broadcast inputs. Fixed-path
-probability sweeps reuse the attenuation at 0.01%. Before adding map
-lookups, compare the remaining
+probability sweeps reuse the attenuation at 0.01%. Prioritize local x86-64
+profiling of many paths at one or a few percentages. Before adding map
+lookups, compare promising
 [rain model optimizations](TODO.md#rain-model-performance) with the baseline
 on x86-64 and ARM64. Compare [memory per call](benchmarks/p618.md#memory-per-call)
 alongside execution time. Measure the gains from reusing calculations across
