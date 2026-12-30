@@ -156,3 +156,97 @@ def test_float64_time_endpoint() -> None:
     np.testing.assert_equal(
         loss(time_percentage=[below, endpoint], bounds_error="nan"), [np.nan, expected]
     )
+
+
+@pytest.mark.parametrize("rate", [0, 30])
+def test_fixed_path_masked_percentages(rate) -> None:
+    percentages = [0.001, np.nan, 0, 0.01, 0.1, 1, 5, 6]
+    with np.errstate(all="raise"):
+        actual = loss(
+            rainfall_rate_001=rate, time_percentage=percentages, bounds_error="nan"
+        )
+        expected = [
+            loss(rainfall_rate_001=rate, time_percentage=p, bounds_error="nan")
+            for p in percentages
+        ]
+        np.testing.assert_allclose(actual, expected, rtol=1e-12)
+        assert np.isnan(
+            loss(latitude=91, time_percentage=percentages, bounds_error="nan")
+        ).all()
+
+
+def test_strided_probability_sweep() -> None:
+    percentages = np.geomspace(0.001, 5, 35)[::-2]
+    storage = np.full(2 * percentages.size, -1.0)
+    _core.rain_attenuation(20, 35, 45, -25, 0.5, 5, 30, percentages, out=storage[::-2])
+    expected = [loss(time_percentage=p) for p in percentages]
+    np.testing.assert_allclose(storage[::-2], expected, rtol=1e-12)
+    np.testing.assert_equal(storage[::2], -1)
+
+
+def test_probability_sweep_extrapolation() -> None:
+    percentages = [0.0009, 0.01, 0.999, 1, 6]
+    with pytest.raises(ValueError, match="time_percentage"):
+        loss(time_percentage=percentages)
+    with pytest.warns(UserWarning, match="time_percentage") as caught:
+        actual = loss(time_percentage=percentages, bounds_error="warn")
+    assert len(caught) == 1
+    expected = [loss(time_percentage=p, bounds_error="suppress") for p in percentages]
+    np.testing.assert_allclose(actual, expected, rtol=1e-12)
+
+
+def test_fully_masked_sweep_skips_path_calculation() -> None:
+    # The long horizontal path would underflow in Step 6 if evaluated.
+    with np.errstate(all="raise"):
+        result = sp.rain_attenuation(
+            20, 0, 45, -25, 0, 8, 30, [0, 6], bounds_error="nan"
+        )
+    np.testing.assert_equal(result, [np.nan, np.nan])
+
+
+def test_leading_masked_percentages() -> None:
+    percentages = np.array([0.01, 0.1, 6, np.nan])[::-1]
+    actual = loss(time_percentage=percentages, bounds_error="nan")
+    np.testing.assert_allclose(
+        actual, [np.nan, np.nan, loss(time_percentage=0.1), loss()], rtol=1e-12
+    )
+
+
+@pytest.mark.parametrize("fixed_frequency", [True, False])
+@pytest.mark.parametrize("fixed_percentage", [True, False])
+def test_many_paths(fixed_frequency, fixed_percentage) -> None:
+    frequency = 20 if fixed_frequency else np.linspace(5, 50, 7)
+    percentage = 0.1 if fixed_percentage else np.geomspace(0.001, 5, 7)
+    elevation = np.array([90, 45, 24, 3, 30, 15, 5])[::-1]
+    rain = [0, 30, 50, -1, 10, 0, 20]
+    with np.errstate(all="raise"):
+        actual = loss(
+            frequency=frequency,
+            elevation=elevation,
+            rainfall_rate_001=rain,
+            time_percentage=percentage,
+            bounds_error="nan",
+        )
+        expected = [
+            loss(
+                frequency=f,
+                elevation=e,
+                rainfall_rate_001=r,
+                time_percentage=p,
+                bounds_error="nan",
+            )
+            for f, e, r, p in np.broadcast(frequency, elevation, rain, percentage)
+        ]
+    np.testing.assert_allclose(actual, expected, rtol=1e-12)
+
+
+def test_dry_paths_skip_shared_terms() -> None:
+    with np.errstate(all="raise"):
+        actual = loss(
+            frequency=1e-20,
+            elevation=[20, 45],
+            rainfall_rate_001=0,
+            time_percentage=np.finfo(float).smallest_subnormal,
+            bounds_error="suppress",
+        )
+    np.testing.assert_equal(actual, [0, 0])

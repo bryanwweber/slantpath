@@ -13,12 +13,16 @@ For P.838 on Linux x86-64, a four-lane prototype reduced the time for
 gain for 16 rates. Use the full rain calculation to judge whether the
 additional code is worthwhile.
 
-- [ ] Compare each optimization against the [P.618 baselines](benchmarks/p618.md)
-  on the same x86-64 and ARM64 machines. Repeat the public API and native
-  Zig timings with the same inputs and build settings for each candidate.
-- [ ] Profile loop fusion and reuse of invariant calculations, especially
-  attenuation at 0.01% across a probability sweep. Compare optimized scalar
-  code, compiler auto-vectorization, and an explicit Zig `@Vector` prototype.
+- [ ] Profile many paths at one or a few percentages on local x86-64.
+  Measure CPU time and peak allocations together. Start with repeated
+  geometry and polarization calculations in the native loop.
+- [ ] Add permanent benchmark coverage for varying paths at one or a few
+  percentages, including cases where every path has a different frequency.
+- [ ] Measure reuse of geometry across frequency sweeps. Keep the fused
+  strided fallback and repeat the 256-frequency comparison locally.
+- [ ] Compare the best scalar implementation with compiler auto-vectorization
+  and an explicit Zig `@Vector` prototype, including fixed-path probability
+  sweeps that already reuse attenuation at 0.01%.
 - [ ] Check all paths against the same reference cases and bounds tests.
   Cover contiguous and broadcast inputs, scalar tails, and the general
   strided fallback.
@@ -26,6 +30,19 @@ additional code is worthwhile.
   adoption decision. Target at least 20% higher throughput than the best
   baseline without explicit SIMD on representative large workloads, with
   no meaningful regression for scalar calls or small batches.
+- [ ] Compare promising candidates against the [P.618 baselines](benchmarks/p618.md)
+  on x86-64 and ARM64. Run each pair on the same machine with identical
+  inputs and build settings. Compare public API and native Zig timings,
+  peak traced bytes, output size and native stack use.
+
+### Lower-priority follow-ups
+
+- [ ] Automate native stack comparisons on both architectures. The current
+  [memory comparison](benchmarks/p618.md#memory-per-call) includes a manual
+  x86-64 check of the P.618 entry point.
+- [ ] Revisit the small [ARM64 slowdowns](benchmarks/p618.md#local-x86-64-short-calls)
+  for scalar and 16-frequency calls across independent runners. Include
+  longer API timings with the shared type tuple.
 
 ## Validation results page
 

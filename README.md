@@ -116,6 +116,13 @@ The table reports the median time per call and millions of links per second.
 Input setup and accuracy checks are outside the timer. The measured call
 includes input validation, broadcasting, allocation, and native computation.
 
+The same command reports output payload and peak traced allocation in
+bytes. After timing each layout, it takes the median of five separately
+traced calls. Run without external `tracemalloc` tracing. The peak includes
+the result and temporary Python and NumPy allocations. It excludes input
+setup, native stack space and any untraced allocations. See the
+[memory comparison](benchmarks/p618.md#memory-per-call) for examples.
+
 Compare frequency sweeps, probability sweeps, the same probabilities with
 a negative stride of two elements, and grids of stations by elevation.
 The maximum relative error compares up to 17 evenly spaced results per

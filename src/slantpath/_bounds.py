@@ -8,6 +8,9 @@ from numpy.typing import ArrayLike
 
 type BoundsMode = Literal["raise", "nan", "warn", "suppress"]
 
+# Avoid constructing a union for every input on small calls.
+_SCALAR_TYPES = (int, float)
+
 
 def prepare_input(
     name: str,
@@ -20,7 +23,7 @@ def prepare_input(
     upper_exclusive: bool = False,
 ) -> ArrayLike:
     """Convert to float64 and check bounds before broadcasting."""
-    if isinstance(value, int | float):
+    if isinstance(value, _SCALAR_TYPES):
         try:
             value = float(value)
         except OverflowError:

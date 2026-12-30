@@ -102,6 +102,18 @@ Compare explicit Zig `@Vector` code with an optimized baseline that already
 reuses invariant calculations. Keep a general strided fallback and require
 the same bounds behavior and numerical tolerances on every path.
 
+For P.618 sweeps, prepare the path once per NumPy inner loop when all
+seven path inputs have zero stride. The attenuation at 0.01%, geometry
+and latitude adjustment are then constant. Validate each percentage
+separately, including on dry paths. Keep the scalar shortcut for zero
+attenuation so an optimized loop cannot evaluate the logarithm of zero.
+
+When paths vary, independently reuse the P.838 coefficient fit for a
+broadcast frequency and the Step 10 logarithmic terms for a broadcast
+percentage. Keep this state local to the inner loop and initialize it
+only when needed. Eager calculations can raise floating-point errors
+for masked inputs or zero-loss paths that require no fit or extrapolation.
+
 Use a dedicated benchmark matrix so timing coverage can grow independently
 of the Python compatibility matrix. Run the public API and the standalone
 Zig loop on the same native Linux x86-64 and ARM64 runners. Link both to
@@ -109,6 +121,11 @@ the system math library so differences in transcendental implementations
 do not distort the comparison. Check samples against scalar calls outside
 the timed region. Report medians without a timing threshold because shared
 runner performance varies.
+
+Measure the public call's peak traced allocation for the same layouts in
+separate rounds so tracing overhead cannot affect the timed calls. Report
+the output payload alongside the peak to expose the cost of temporary
+arrays. Check native stack use separately when changing the compiled loop.
 
 ## Distribution
 
