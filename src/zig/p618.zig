@@ -89,8 +89,12 @@ pub const Path = struct {
         if (height <= 0 or self.rainfall_rate_001 == 0) return .{};
         const angle = shared.elevation(self.elevation);
         const sin = angle.sin;
+        // ARM64 can evaluate both sides of a conditional before selecting
+        // the result. Guard the divisor itself to keep NumPy's divide flag
+        // clear. Steps 2 and 7 both discard the flat length at the horizon.
+        const flat = height / (if (sin == 0) 1.0 else sin);
         const slant = if (self.elevation >= 5)
-            height / sin
+            flat
         else
             2 * height / (@sqrt(sin * sin + 2 * height / 8500) + sin);
         const horizontal = if (self.elevation == 90) 0 else slant * angle.cos;
@@ -104,7 +108,7 @@ pub const Path = struct {
         // Step 7. Comparing zeta with theta selects the shorter of the two
         // lengths. Cancel cos(theta) to avoid division by zero at zenith.
         const reduced = slant * reduction;
-        const length = if (sin == 0) reduced else @min(reduced, height / sin);
+        const length = if (sin == 0) reduced else @min(reduced, flat);
         const chi = @max(0, 36 - @abs(self.latitude));
         const vertical = Scalar.vertical(sin, self.elevation, chi, length, gamma, f);
 
