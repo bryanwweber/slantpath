@@ -233,7 +233,7 @@ for width in scalar 2 4 8; do
       sed -i "s/-Dcpu=baseline/-Dcpu=$target/" meson.build
       uv sync --locked --no-editable --python 3.15
       uv run --no-sync pytest
-      uv run --no-sync python-zig build test
+      uv run --no-sync python-zig build test -Dcpu="$target" -Doptimize=ReleaseFast
     )
   done
 done
