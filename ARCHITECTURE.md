@@ -60,18 +60,23 @@ each model’s limits so callers can judge whether extrapolation is useful.
 
 ## Runtime data
 
-Follow [SatKit’s data utilities](https://satkit.dev/api/utils/) for the
-planned Python API. Let callers inspect and configure a per-user data
-directory and download the required files in advance. On first use, fetch
-only missing files required by the calculation. Never download on import.
-In offline mode, report any missing file and how to obtain it locally.
+Use [SatKit’s directory conventions](https://satkit.dev/getting-started/datadirs/)
+for the write location. Resolve `SLANTPATH_DATA`, then the process override
+from `slantpath.data.set_dir()`, then the platform user data directory with
+a `slantpath-data` subdirectory. Use one directory for reads and writes so
+`get_dir()` identifies everything to copy to an offline machine.
 
-Ship a data manifest in the wheel and source distribution so runtime
-downloads work without the repository’s ITU-R reference collection. For
-each required file, record the supported recommendation revision, source
-URL, and expected SHA-256 checksum. For files inside archives, include the
-member path at each level and identify which file the checksum covers.
-Verify the file against the manifest before caching it for reuse.
+`slantpath.data.download()` prepares all supported datasets in advance.
+Future map lookups will call `_ensure` for just the dataset they need.
+Never download on import. With `SLANTPATH_OFFLINE=1`, verify local copies
+and report the expected path and source URL for missing or corrupt data.
+
+Ship a Python manifest in the wheel and source distribution so downloads
+work independently of the repository’s ITU-R collection. Pin each revision,
+URL, archive member paths and SHA-256 digest. Cache the original P.839-4 ZIP
+intact so the same digest covers both the download and an offline copy.
+Verify staged files before atomic replacement and check cached files before
+reuse.
 
 Keep revision selection out of the public API for now. Explicit values
 such as rain height, station height, and rainfall rate take precedence

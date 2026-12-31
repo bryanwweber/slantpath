@@ -1,17 +1,43 @@
 # Slantpath implementation checklist
 
-The next [roadmap checkpoint](ROADMAP.md#1-predict-annual-rain-attenuation)
-is the performance evaluation of fixed-path annual rain attenuation.
-Follow the [architecture](ARCHITECTURE.md) and use the
+The next
+[roadmap checkpoint](ROADMAP.md#3-derive-environmental-inputs-from-site-coordinates) is
+P.839-4 rain height from site coordinates. Follow the [architecture](ARCHITECTURE.md)
+and use the
 [README verification commands](README.md#python-development).
 
-## Rain model performance
+## Geographic inputs
+
+- [ ] Load the P.839-4 grid from the verified archive on first use through
+  `_ensure(P839)`. Test missing offline data and reuse of the loaded grid
+  across calls, including changes to the data directory.
+- [ ] Implement interpolation following P.1144-13 and the P.839-4 grid
+  conventions. Test grid points, interior locations, poles and longitude
+  wrapping. Validate scalar and broadcast rain heights.
+- [ ] Integrate the lookup with `rain_attenuation`. Keep explicit rain
+  height independent of map access and test that it bypasses downloads.
+- [ ] Follow with P.837-8 rainfall rates and P.1511-3 station heights.
+
+## Deferred documentation
 
 - [ ] Document when to use threads with Slantpath. Compare a single broadcast
   call with splitting work across threads on GIL-enabled and free-threaded
   Python. Include an example with shared read-only inputs and separate results.
 
-### Lower-priority follow-ups
+### Validation results page
+
+- [ ] Generate a
+      [validation page](ROADMAP.md#deferred-milestone-for-publishing-validation-results)
+      from the same cases used by the numerical tests. Distinguish the P.838-3 NumPy
+      reference from the 64 P.618-14 ITU workbook cases. Identify the workbook revision
+      and its P.837-7 rainfall rates.
+- [ ] Report case counts, tolerances, and maximum absolute and relative
+  errors. Show how zero reference values are handled and how to reproduce
+  the results locally.
+- [ ] Link the page from the documentation navigation and verify that the
+  strict build reproduces the results from the installed package.
+
+## Lower-priority performance follow-ups
 
 - [ ] Revisit whether a build-time SIMD lane option would improve on
   [four lanes](benchmarks/p618-vectorization.md) for specific targets.
@@ -22,29 +48,6 @@ Follow the [architecture](ARCHITECTURE.md) and use the
 - [ ] Revisit the small [ARM64 slowdowns](benchmarks/p618.md#local-x86-64-short-calls)
   for scalar and 16-frequency calls across independent runners. Include
   longer API timings with the shared type tuple.
-
-## Validation results page
-
-- [ ] Generate a [validation page](ROADMAP.md#2-publish-validation-results)
-  from the same cases used by the numerical tests. Distinguish the P.838-3
-  NumPy reference from the 64 P.618-14 ITU workbook cases. Identify the
-  workbook revision and its P.837-7 rainfall rates.
-- [ ] Report case counts, tolerances, and maximum absolute and relative
-  errors. Show how zero reference values are handled and how to reproduce
-  the results locally.
-- [ ] Link the page from the documentation navigation and verify that the
-  strict build reproduces the results from the installed package.
-
-## Runtime data before geographic interpolation
-
-- [ ] Package a runtime manifest of source URLs, archive members, and SHA-256
-  checksums for supported datasets. Check it against
-  [SOURCES.tsv](itu-r/SOURCES.tsv) and [SHA256SUMS](itu-r/SHA256SUMS).
-  Verify that both wheel and source installs can read it outside the checkout.
-- [ ] Design the [runtime data API](ARCHITECTURE.md#runtime-data) for
-  directory selection, first-use downloads, advance downloads, and offline
-  operation. Use P.839-4 to test checksum failures, cache reuse, and missing
-  files. Verify that a supplied rain height bypasses the map entirely.
 
 ## Deferred work
 

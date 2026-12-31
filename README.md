@@ -79,6 +79,27 @@ See the [roadmap](ROADMAP.md) for planned capabilities, the
 [architecture principles](ARCHITECTURE.md) for the design, and the
 [implementation checklist](TODO.md) for planned work.
 
+## Runtime data
+
+`sp.data.download()` prepares all supported maps, currently the ITU-R
+P.839-4 freezing level map. Slantpath verifies each archive with SHA-256
+and reuses valid copies. Importing Slantpath and calculating attenuation
+with explicit inputs require no downloads. Rain height is still required.
+
+Use `sp.data.get_dir()` to find the directory. Slantpath checks
+`SLANTPATH_DATA` first, then a path set with `sp.data.set_dir(path)`.
+Pass `None` to clear the process override. Default locations vary by platform.
+
+- Linux and other Unix systems use `$XDG_DATA_HOME/slantpath-data` or
+  `~/.local/share/slantpath-data`.
+- macOS uses `~/Library/Application Support/slantpath-data`.
+- Windows uses `%LOCALAPPDATA%\slantpath-data`.
+
+For offline use, run `sp.data.download()` on a connected machine. Copy
+`P.839-4-201309-I.zip` intact to the target data directory and set
+`SLANTPATH_OFFLINE=1`. Calling `sp.data.download()` there verifies the
+local copy without connecting to the network.
+
 ## Python development
 
 slantpath requires Python 3.12 or later and NumPy 2.5 or later.
