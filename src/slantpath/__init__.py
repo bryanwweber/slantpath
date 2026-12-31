@@ -5,9 +5,9 @@ import warnings
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from . import _bounds, _core
+from . import _bounds, _core, data
 
-__all__ = ["rain_attenuation", "specific_attenuation"]
+__all__ = ["data", "rain_attenuation", "specific_attenuation"]
 
 # ITU-R P.618-14 §2.2.1.1, Step 10 gives the annual exceedance range in percent.
 _MIN_TIME_PERCENTAGE = 0.001
