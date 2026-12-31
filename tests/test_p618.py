@@ -253,12 +253,12 @@ def test_dry_paths_skip_shared_terms() -> None:
     with np.errstate(all="raise"):
         actual = loss(
             frequency=1e-20,
-            elevation=[20, 45],
+            elevation=[20, 45, 10, 15],
             rainfall_rate_001=0,
             time_percentage=np.finfo(float).smallest_subnormal,
             bounds_error="suppress",
         )
-    np.testing.assert_equal(actual, [0, 0])
+    np.testing.assert_equal(actual, [0, 0, 0, 0])
 
 
 @pytest.mark.parametrize("percentage", [0.001, 0.01, 0.1, 1.0])
@@ -290,3 +290,21 @@ def test_odd_probability_sweep_and_fallback() -> None:
                 loss(time_percentage=p, bounds_error="nan") for p in percentages
             ]
             np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
+
+
+def test_batch_geometry_fallback_and_beta_thresholds() -> None:
+    elevation = [5, 24, 25, 85, 0, 4.99, 90, 35, 50]
+    latitude = [0, -35, 35, -36, 36, 0, -10, 20, 60]
+    tilt = [45, 90, -45, 0, 0, 45, 90, 180, -210]
+    with np.errstate(all="raise"):
+        actual = loss(
+            elevation=elevation,
+            latitude=latitude,
+            polarization=tilt,
+            time_percentage=0.1,
+        )
+        expected = [
+            loss(elevation=e, latitude=lat, polarization=t, time_percentage=0.1)
+            for e, lat, t in zip(elevation, latitude, tilt, strict=True)
+        ]
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)

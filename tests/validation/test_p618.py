@@ -41,9 +41,14 @@ def test_fixed_paths() -> None:
         sweep = rows[groups == index]
         assert len(sweep) == 4
         percentages = sweep["time_percentage"]
-        for values in (percentages, percentages.copy()):
-            actual = sp.rain_attenuation(*path.tolist(), values)
-            np.testing.assert_allclose(actual, sweep["attenuation"], rtol=1e-12)
+        actual = sp.rain_attenuation(*path.tolist(), percentages)
+        np.testing.assert_allclose(actual, sweep["attenuation"], rtol=1e-12)
+
+        # A group containing 0.01% uses the scalar shortcut. Repeat the
+        # other three workbook cases to exercise a full contiguous group.
+        indices = np.resize(np.flatnonzero(percentages != 0.01), 4)
+        actual = sp.rain_attenuation(*path.tolist(), percentages[indices])
+        np.testing.assert_allclose(actual, sweep["attenuation"][indices], rtol=1e-12)
 
     # Reverse the broadcast direction, sharing a frequency and percentage
     # across eight different paths in each group.
