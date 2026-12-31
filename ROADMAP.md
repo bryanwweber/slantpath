@@ -37,11 +37,12 @@ probability sweeps reuse the attenuation at 0.01%. The
 cover one or four percentages per path. The
 [fixed-geometry comparison](benchmarks/p618.md#fixed-geometry-sweeps)
 supports keeping the existing scalar loop. The
-[x86-64 SIMD experiment](benchmarks/p618-vectorization.md) met the 20%
-throughput target for many paths at fixed frequency. Keep the scalar
-release loop pending [ARM64 and small-grid checks](TODO.md#rain-model-performance).
-Compare [memory per call](benchmarks/p618.md#memory-per-call) alongside
-execution time and document when to split work across threads.
+[pure Zig SIMD comparison](benchmarks/p618-vectorization.md) met the
+many-path throughput goal with baseline CPU settings and scalar math
+functions. The remaining [lane decision](TODO.md#rain-model-performance)
+balances fixed-frequency speed, small batches and native stack use.
+Keep the current release loop until integration. Document when splitting
+work across threads is useful.
 
 ### 2. Publish validation results
 

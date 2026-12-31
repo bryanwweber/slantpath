@@ -1,180 +1,250 @@
-# P.618 SIMD experiment on Linux x86-64
+# Choosing SIMD for P.618 rain attenuation
 
-**Keep the scalar release loop for now.** At fixed frequency the two-lane
-prototype improved API throughput by 22% across 100,000 paths at one
-percentage and 21% at four. Varying frequency gained 12% in both cases.
-The fixed-frequency result warrants an ARM64 comparison. Check small grids
-and stack use before deciding whether to ship the extra code.
+**Keep baseline wheels and use Zig arithmetic with scalar math functions
+for the proposed SIMD loop.** The main workload is many independent paths
+at one or a few annual exceedance percentages. We want at least 20% more
+predictions per second on large batches without sacrificing small calls,
+numerical accuracy or straightforward installation.
 
-## Scalar control
+**Eight lanes are the leading choice for dense fixed-frequency batches.**
+On baseline x86-64 they delivered 72% more API throughput than scalar
+at one percentage and 69% more at four. Four lanes are a credible
+alternative for shorter rows or tighter stack budgets. The two widths
+were within 1% on the varying-frequency workloads. The production
+width is still open. These measurements cover one x86-64 machine.
 
-Zig 0.16.0 compiled the P.618 loop at `cdbc0ee` to process **one prediction
-per iteration** with the project's `ReleaseFast` and baseline CPU settings.
-This applies to both the fixed-path probability sweep and the general
-strided loop. This is the control for the [paired comparison](#paired-comparison).
+The [prototype](p618-simd.patch) is a benchmark patch. The installed
+library still uses the [scalar loop](../src/zig/root.zig). That loop
+already shares invariant calculations, including a broadcast frequency's
+P.838 fit. The comparison measures the additional benefit of processing
+several predictions together.
 
-## Inspect the release code
+## CPU target and lane count
 
-From the repository root, emit optimized LLVM IR and x86 assembly with
-the same target, position-independent code and optimization settings as
-the [static library](../build.zig). Run on Linux x86-64.
+A lane holds one double. Zig's `@Vector(8, f64)` groups eight independent
+values in the source code. The compiler can split a logical vector across
+several instructions. It can also schedule independent operations while
+waiting for earlier results. A width of eight therefore makes sense to
+test even on machines with two or four doubles per register.
 
-```sh
-out=$(mktemp -d)
-uv run --locked python-zig build-lib src/zig/root.zig -static \
-  -O ReleaseFast -mcpu baseline -fPIC -femit-bin="$out/core.a" \
-  -femit-llvm-ir="$out/core.ll" -femit-asm="$out/core.s"
+[Meson](../meson.build) passes `-Dcpu=baseline` to `zig build`. For direct
+compiler commands such as `zig build-obj`, the option is `-mcpu baseline`.
+The CPU target controls which instructions the compiler may emit. The
+optimization mode (`ReleaseFast`) stays the same in both builds.
 
-sed -n '/^define .*@root.slantpath_p618(/,/^}/p' "$out/core.ll" \
-  > "$out/p618.ll"
-grep -E 'store double .*align 1,|add nuw i64|<[0-9]+ x double>' "$out/p618.ll"
-grep -E '^(root[.]|p838[.])|[[:space:]](mulpd|call)[[:space:]]' "$out/core.s"
-```
+| Target in this comparison | Available SIMD | Doubles per register | Groups for eight doubles |
+| --- | --- | ---: | ---: |
+| x86-64 baseline | SSE2 | 2 | 4 |
+| Native Intel Core i5-1240P | AVX2, FMA | 4 | 2 |
 
-Read the loop bodies in `p618.ll` alongside [root.zig](../src/zig/root.zig).
-The filters above locate the relevant instructions. The inspection build's
-machine code in the `.text` section matched the normal release archive.
+The local CPU lacks AVX-512. A target with AVX-512 could process eight
+doubles in one instruction for some operations. Actual code generation
+depends on the operation and the compiler. Zig 0.16's
+`std.simd.suggestVectorLength(f64)` returned 2 for baseline x86-64 and
+ARM64, and 4 for the local native target. This compile-time heuristic
+provides a starting point. It cannot account for the cost of the entire
+model, the number of full groups in a row, or stack use.
 
-- Each output store writes one `double`, and both prediction loops advance
-  the output index by one. A third scalar store handles leading masked
-  percentages. Neither prediction loop contains vector arithmetic on doubles.
-- The assembly uses scalar instructions such as `mulsd` and `sqrtsd`.
-  XMM register use alone does not establish parallel evaluation of links.
-  The one packed multiply (`mulpd`) occurs inside `root.slantpath_p838`,
-  combining terms of one power law. P.618 calls `p838.Coefficients.init`
-  and computes the power law inline.
-- The fixed-path loop computes `log(A_0.01)` before iterating. The loop
-  still calls scalar `log` and `exp` for the percentage extrapolation.
-  The general loop also calls scalar math functions. This inspection
-  establishes what the compiler emitted, without identifying a single
-  reason it chose scalar code.
+## Pure Zig comparison
 
-## Work per batch
+All widths use the same arithmetic across paths, including the Gaussian
+coefficient fits when frequency varies. Each lane calls the scalar Zig
+builtins for `exp`, `log`, `log10`, `sin` and `cos`. The system math
+library supplies these functions on this host. Broadcast terms remain
+shared. A fixed path with varying percentages only needs SIMD for the
+final extrapolation.
 
-The [P.838 fit](../src/zig/p838.zig) has 18 Gaussian terms plus two
-exponentials for the horizontal and vertical coefficients. Its compiled
-body contains 20 calls to `exp` and one to `log10`. A broadcast frequency
-lets the loop pay that cost once per row.
+Both tables give median **microseconds per batch** on one pinned logical
+CPU. Fixed and varying each have 100,000 paths at one percentage. Only
+the frequency layout changes. The ×4 columns use four percentages over
+the same paths, giving 400,000 predictions. Sweep uses 100,000 percentages
+on one path. The last two timing columns cover 16 predictions each.
 
-The table counts calls from the native loop to the system math library
-for one batch of 100,000 predictions. A separate
-local build used GNU linker `--wrap` counters around one untimed
-[benchmark](p618.zig) prediction, excluding input setup and scalar checks.
+### Public API
 
-| Layout | Coefficient fits | exp | log | log10 |
-| --- | ---: | ---: | ---: | ---: |
-| frequency, low_angle or varying | 100,000 | 2,400,000 | 200,002 | 100,000 |
-| rainfall, fixed_freq, fixed_tilt or fixed_angles | 1 | 400,020 | 200,002 | 1 |
-| Site grid (100 rows) | 100 | 402,000 | 200,200 | 100 |
-| Probability or strided | 1 | 100,023 | 200,002 | 1 |
+| Build | Fixed | Varying | Fixed ×4 | Varying ×4 | Sweep | Scalar | Freq 16 | Grid 16 | Entry bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline-scalar | 7,305.920 | 17,346.740 | 25,915.690 | 66,186.230 | 1,361.190 | 2.940 | 6.230 | 8.310 | 488 |
+| baseline-2 | 5,630.550 | 13,955.400 | 20,185.260 | 53,383.070 | 1,229.730 | 2.860 | 5.670 | 8.210 | 840 |
+| baseline-4 | 4,625.020 | 12,620.160 | 16,621.820 | 48,250.860 | 1,126.150 | 2.900 | 5.530 | 8.180 | 1120 |
+| baseline-8 | 4,238.110 | 12,542.000 | 15,313.980 | 48,405.590 | 1,152.890 | 2.850 | 5.540 | 8.130 | 2368 |
+| native-scalar | 7,493.980 | 17,204.850 | 26,666.310 | 65,646.860 | 1,359.150 | 2.850 | 6.070 | 8.070 | 488 |
+| native-2 | 5,634.470 | 13,937.810 | 20,178.440 | 53,213.250 | 1,220.400 | 2.840 | 5.730 | 8.130 | 872 |
+| native-4 | 4,734.870 | 12,681.650 | 17,115.900 | 48,157.130 | 1,166.560 | 2.900 | 5.660 | 8.170 | 1504 |
+| native-8 | 4,293.260 | 12,461.740 | 15,516.010 | 48,420.880 | 1,142.200 | 2.830 | 5.490 | 8.100 | 2816 |
 
-For example, `fixed_freq` evaluates four exponentials per path for specific
-attenuation, the two path corrections and extrapolation. The probability
-sweep prepares one path with 23 exponentials including the fit, then uses
-one per percentage. These counts depend on the benchmark inputs. Dry
-paths and the exact 0.01% shortcut can skip work. Call counts do not
-measure the fraction of execution time spent in each function.
+### Zig loop
 
-## Paired comparison
+| Build | Fixed | Varying | Fixed ×4 | Varying ×4 | Sweep | Scalar | Freq 16 | Grid 16 | Entry bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline-scalar | 6,978.196 | 17,029.989 | 25,686.499 | 66,015.667 | 1,302.416 | 0.173 | 2.552 | 1.461 | 488 |
+| baseline-2 | 5,324.077 | 13,570.580 | 19,852.237 | 52,927.292 | 1,158.188 | 0.173 | 2.078 | 1.530 | 840 |
+| baseline-4 | 4,311.875 | 12,127.413 | 16,640.045 | 47,497.488 | 1,058.195 | 0.173 | 1.869 | 1.548 | 1120 |
+| baseline-8 | 3,944.914 | 12,129.914 | 15,082.901 | 48,001.053 | 1,090.688 | 0.173 | 1.848 | 1.452 | 2368 |
+| native-scalar | 7,228.590 | 16,836.700 | 26,415.389 | 65,071.844 | 1,287.964 | 0.171 | 2.499 | 1.434 | 488 |
+| native-2 | 5,352.865 | 13,572.744 | 19,910.975 | 52,800.612 | 1,159.708 | 0.171 | 2.069 | 1.532 | 872 |
+| native-4 | 4,458.495 | 12,253.883 | 16,767.995 | 47,882.938 | 1,119.959 | 0.172 | 1.880 | 1.551 | 1504 |
+| native-8 | 3,980.761 | 12,096.899 | 15,304.524 | 48,509.567 | 1,078.458 | 0.171 | 1.844 | 1.486 | 2816 |
 
-The [experimental patch](p618-simd.patch) applies to the scalar source in
-this revision. Normal builds ignore it. Zig `@Vector(2, f64)` fits two
-doubles in one baseline x86-64 SSE2 register. The prototype pairs paths
-with a shared percentage from 0.001% to 5% and contiguous or broadcast
-inputs. It keeps angle calculations and the P.838 power law scalar, then
-packs the path lengths, reductions and extrapolation. At 0.01% it returns
-the paired base attenuation directly. A separate loop pairs contiguous
-percentages for a fixed path, reusing the logarithm of its base attenuation.
+The API includes validation, broadcasting and output allocation. The
+Zig loop uses preallocated buffers. For equal workloads, divide the
+control time by the candidate time to get the throughput ratio.
 
-The first unsupported pair and the rest of that row use the scalar loop.
-Examples include dry paths, masked values, elevations below 5° or at
-zenith, and an exact 0.01% in a probability sweep. Odd tails and irregular
-strides also use scalar code. A single such pair early in a row can
-therefore remove most of the gain. The site grid starts at 1°.
+- **Width.** Even two lanes cleared 20% on all four many-path layouts
+  against the baseline scalar loop. Going from four to eight lanes
+  added 9.1% at fixed frequency and 8.5% with four percentages. At
+  varying frequency, the small differences were below run-to-run
+  variation. One of the three baseline-8 runs took 15.00 ms for
+  varying frequency, compared with 12.54 ms in each of the other two.
+- **Sweeps and small calls.** Four lanes led the baseline sweep by
+  2.4% over eight. Scalar Zig calls stayed at 0.173 µs across baseline
+  builds. The 16-link grid took 1.548 µs in Zig at four lanes versus
+  1.461 µs for scalar. The API medians showed no corresponding slowdown.
+- **CPU target.** At eight lanes, native took 4.29 ms versus 4.24 ms
+  at fixed frequency and 12.46 ms versus 12.54 ms at varying frequency.
+  For all four many-path layouts at this width the API times changed
+  by less than 1.4%. Wider instructions alone gave little benefit here.
 
-Disassembly of the installed extension showed packed `sqrtpd`, `mulpd`
-and `divpd` instructions. Vector logarithms and exponentials still
-compiled to separate scalar libm calls per lane. Varying frequency still
-pays for 20 scalar exponentials per fit, which limits the potential gain.
+### Limits and memory
 
-### Local performance baseline
+The prototype handles contiguous or broadcast path inputs with one shared
+percentage in the recommendation range. It also handles contiguous
+percentage sweeps. Odd tails, irregular strides and unsupported groups
+use scalar code. One dry or masked lane, elevation below 5° or at zenith,
+or absolute tilt of at least 180° sends the rest of a path row through
+the scalar loop. The same applies to a sweep group containing exactly
+0.01%. The grid starts at 1° and mostly measures fallback overhead.
+Longer vectors can leave more work for this fallback.
 
-Both builds used Linux x86-64 on an Intel Core i5-1240P, Zig 0.16.0,
-`ReleaseFast`, baseline CPU, CPython 3.15.2 with the GIL and NumPy 2.5.5.
-I pinned both programs to logical CPU 3 and alternated which build went
-first over five pairs of runs. Times are microseconds per batch, taking
-the median of five runs of the standard five-round benchmark. API includes
-Python validation, broadcasting and output allocation. Zig measures the
-native loop with preallocated buffers. Throughput ratios divide the scalar
-time by SIMD time, so 1.20 means 20% more predictions per second.
+Median peak traced bytes matched across all builds for each of the 29
+layouts. For 100,000 fixed-frequency paths this was 800,608 bytes,
+including 800,000 output bytes. Native stack space is separate. Entry
+bytes show the stack reservation in the extension’s P.618 entry point,
+excluding alignment, saved registers and callees. The baseline 8-lane
+loop reserves 2,368 bytes compared with 1,120 at four lanes and 488
+for scalar. See the [memory methodology](p618.md#memory-per-call).
 
-| Layout | Predictions | Scalar API | SIMD API | Scalar Zig | SIMD Zig | API ratio | Zig ratio | Peak bytes |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| scalar | 1 | 2.85 | 2.90 | 0.174 | 0.173 | 0.983 | 1.006 | 1,240 |
-| frequency | 16 | 6.19 | 5.99 | 2.523 | 2.301 | 1.033 | 1.096 | 1,256 |
-| probability | 16 | 4.03 | 4.02 | 0.375 | 0.363 | 1.002 | 1.033 | 1,256 |
-| strided | 16 | 4.02 | 4.04 | 0.375 | 0.375 | 0.995 | 1.000 | 1,256 |
-| grid | 16 | 8.07 | 8.13 | 1.432 | 1.499 | 0.993 | 0.955 | 3,816 |
-| frequency | 100,000 | 15,705.56 | 14,287.30 | 15,540.863 | 14,136.842 | 1.099 | 1.099 | 801,128 |
-| probability | 100,000 | 1,367.67 | 1,225.71 | 1,293.875 | 1,165.369 | 1.116 | 1.110 | 801,128 |
-| strided | 100,000 | 1,432.63 | 1,404.95 | 1,291.185 | 1,291.616 | 1.020 | 1.000 | 801,128 |
-| grid | 100,000 | 6,295.83 | 6,275.07 | 6,191.378 | 6,160.887 | 1.003 | 1.005 | 1,059,616 |
-| low_angle | 100,000 | 15,759.61 | 15,694.42 | 15,619.140 | 15,639.332 | 1.004 | 0.999 | 801,128 |
-| rainfall | 100,000 | 5,280.24 | 4,431.98 | 5,142.025 | 4,285.873 | 1.191 | 1.200 | 801,128 |
-| varying | 100,000 | 17,427.81 | 15,562.76 | 17,041.910 | 15,205.732 | 1.120 | 1.121 | 800,504 |
-| fixed_freq | 100,000 | 7,297.65 | 5,980.49 | 7,025.551 | 5,712.795 | 1.220 | 1.230 | 800,608 |
-| fixed_tilt | 100,000 | 6,465.41 | 5,449.47 | 6,216.690 | 5,225.723 | 1.186 | 1.190 | 800,712 |
-| fixed_angles | 100,000 | 5,393.57 | 4,491.30 | 5,167.210 | 4,288.141 | 1.201 | 1.205 | 800,816 |
-| varying_4 | 400,000 | 66,174.35 | 59,123.26 | 65,833.457 | 58,976.335 | 1.119 | 1.116 | 3,203,272 |
-| fixed_freq_4 | 400,000 | 26,220.34 | 21,622.95 | 25,820.124 | 21,278.769 | 1.213 | 1.213 | 3,203,376 |
+## Should we vectorize transcendental functions too?
 
-The 16-link grid took 1.499 µs in Zig, up from 1.432 µs. Four of five
-pairs were slower. The API difference was 0.06 µs. The scalar API moved
-by 0.05 µs while its Zig time was nearly unchanged. Treat these short
-timings as local observations.
+Varying frequency costs 20 exponentials per P.838 coefficient fit.
+With fixed frequency we pay that cost once per inner loop, so the
+potential benefit of a faster exponential depends on the layout.
+Zig accepts vector math builtins, but the compiler can lower them to
+scalar calls. An explicit vector math backend changes both the algorithms
+and the cost of calling them.
 
-All 29 layouts had the same median peak traced bytes in both builds.
-This includes eight output bytes per prediction and excludes preallocated
-inputs. Native stack space is separate. The P.618 entry point reserved
-840 bytes with SIMD versus 488 bytes in the control (`sub rsp,0x348`
-versus `0x1e8`), using the [same inspection method](p618.md#memory-per-call).
+The following earlier local trials used eight logical lanes. Values are
+API throughput relative to the scalar control **within each trial**.
+They indicate scale across separate sessions. The direct Highway
+comparison below controls for that distinction.
 
-Both programs reported zero maximum relative error against their scalar
-samples in every layout. The prototype passed the Zig and Python suites,
-including bounds checks and odd batches with dry or masked lanes under
-strict NumPy error handling. Grouping the 64 workbook cases by percentage
-with contiguous path inputs gave a maximum relative error of 4.52 × 10⁻¹⁵
-against the workbook (tolerance 10⁻¹²). The free-threaded
-CPython 3.15t run also passed the concurrency test with the GIL disabled.
+| Math implementation | Fixed | Varying | Deployment cost |
+| --- | ---: | ---: | --- |
+| Zig scalar builtins | 1.71× | 1.39× | Existing toolchain and system math |
+| [Highway 1.4.0](https://github.com/google/highway/tree/1.4.0) | 1.56× | 1.25× | C++ wrapper and headers |
+| [xsimd 14.3.0](https://github.com/xtensor-stack/xsimd/tree/14.3.0) | 1.35× | 1.12× | C++ wrapper and headers |
+| [EVE](https://github.com/jfalcou/eve/tree/132a8d2f826857452470a168217c45f97d38101c) | 1.24× | 0.98× | C++20 wrapper and headers |
+| glibc libmvec, baseline | 2.24× | 2.32× | glibc-specific vector ABI |
+| glibc libmvec, native | 3.26× | 4.31× | Local CPU features and glibc-specific vector ABI |
 
-### Reproduce the comparison
+The final row also uses the baseline scalar control. The native libmvec
+trial changed **two variables**. Zig could emit wider instructions, and
+we switched from four two-double calls per group to two four-double calls.
+glibc can also dispatch internally. The difference cannot be attributed
+to the compiler flag alone. The pure Zig tables isolate that flag.
 
-From the repository root at this report's revision, create isolated
-copies. Choose an available logical CPU. Repeat the timing loop five
-times, reversing the order on even runs.
+In a direct baseline comparison, Zig took 4.26 ms at fixed frequency
+and 12.50 ms at varying frequency. Highway took 4.66 ms and 13.90 ms.
+This includes the cost of crossing the wrapper boundary. The three C++
+prototypes linked statically without adding a dynamic dependency on
+Linux. They still require a C++ toolchain, dependency maintenance,
+platform-specific ABI checks and validation of function ranges and
+floating-point exceptions. We only ran them on Linux x86-64.
 
-```sh
+Apple Accelerate would require another platform-specific implementation.
+[SLEEF](https://github.com/shibatch/sleef) would add a separate native
+build. We did not benchmark either. Reconsider a math library if it can
+demonstrate a substantial gain over the pure Zig loop on supported
+platforms while retaining the same error handling and wheel portability.
+
+## Why ship baseline wheels?
+
+Users should get the improvement from an ordinary wheel installation.
+`-Dcpu=native` targets the build machine. An instruction the build host
+supports may fail on another machine accepted by the same platform tag.
+The Zig target is fixed at build time. It does not detect the install
+machine or switch implementations at import time.
+
+Two distribution options could support newer instructions later.
+
+- **Runtime dispatch** can ship baseline and specialized loops together in one
+  conventional wheel.
+  [NumPy uses this approach](https://numpy.org/doc/stable/reference/simd/build-options.html).
+  We would have to maintain multiple builds of the loop, select one safely at runtime
+  and test the fallback as well as every specialization.
+- **Wheel variants** let installers choose between separately built artifacts. As of
+  December 2026, the [format in PEP 825](https://peps.python.org/pep-0825/) is
+  provisional. The [overview](https://peps.python.org/pep-0817/) and
+  [provider mechanism](https://peps.python.org/pep-0850/) are drafts. This would shift
+  selection to packaging while multiplying the wheels we build and test. Keep a baseline
+  artifact for ordinary installers.
+
+Neither route is needed to use eight logical lanes. Revisit specialization
+if same-width results on representative CPUs justify supporting extra
+binaries. Keep native builds local.
+
+## Reproducing the lane comparison
+
+Measurements used Linux x86-64, Intel Core i5-1240P, CPU 3, Zig 0.16.0,
+CPython 3.15.2 with the GIL and NumPy 2.5.5. Each result is the median
+of three runs of the standard five-round [API](p618.py) and [Zig](p618.zig)
+benchmarks. The second pass reversed the order. The third pass tested
+4 lanes, scalar, 8 and 2 in that order, baseline first at each width.
+All 29 layouts ran in each configuration. Timing noise is most important
+for small differences.
+
+All eight configurations passed the Zig tests and the Python suite
+(127 passed, one skip). Both benchmark programs matched their scalar
+samples exactly. A separate check of 1,202,308 outputs per build against
+the baseline scalar build also matched exactly. It included random paths,
+odd lengths, dry and masked lanes and fixed-path sweeps. These results
+apply to this machine and math library. The acceptance tolerance remains
+a relative error of 1e-12.
+
+From this report's revision on Linux, build in isolated copies. Choose
+an available logical CPU. The temporary Meson edit ensures the Python
+extension and standalone benchmark use the same CPU target. Keep the
+native artifacts in the temporary directory.
+
+```bash
 out=$(mktemp -d)
 cpu=3
-for variant in scalar simd; do
-  mkdir "$out/$variant"
-  git archive HEAD | tar -x -C "$out/$variant"
-done
-(cd "$out/simd" && git apply benchmarks/p618-simd.patch)
-for variant in scalar simd; do
-  (cd "$out/$variant" &&
-    uv sync --locked --no-editable --python 3.15 &&
-    uv run --no-sync python-zig build test &&
-    uv run --no-sync pytest)
+for width in scalar 2 4 8; do
+  for target in baseline native; do
+    dir="$out/$target-$width"
+    mkdir "$dir"
+    git archive HEAD | tar -x -C "$dir"
+    (
+      cd "$dir" || exit 1
+      if [ "$width" != scalar ]; then
+        git apply benchmarks/p618-simd.patch
+        sed -i "s/pub const lanes = 8;/pub const lanes = $width;/" src/zig/p618.zig
+      fi
+      sed -i "s/-Dcpu=baseline/-Dcpu=$target/" meson.build
+      uv sync --locked --no-editable --python 3.15
+      uv run --no-sync pytest
+      uv run --no-sync python-zig build test
+    )
+  done
 done
 
-for variant in scalar simd; do
-  (cd "$out/$variant" &&
-    taskset -c "$cpu" uv run --no-sync python-zig build bench \
-      -Doptimize=ReleaseFast -Dcpu=baseline &&
-    taskset -c "$cpu" uv run --no-sync python -m benchmarks.p618)
-done
+measure() (
+  cd "$out/$1-$2" || exit 1
+  taskset -c "$cpu" uv run --no-sync python-zig build bench \
+    -Doptimize=ReleaseFast -Dcpu="$1"
+  taskset -c "$cpu" uv run --no-sync python -m benchmarks.p618
+)
+for w in scalar 2 4 8; do measure baseline "$w"; measure native "$w"; done
+for w in 8 4 2 scalar; do measure native "$w"; measure baseline "$w"; done
+for w in 4 scalar 8 2; do measure baseline "$w"; measure native "$w"; done
 ```
-
-For the free-threaded check, repeat the sync and pytest commands in
-the patched copy with `--python 3.15t` on the sync command.

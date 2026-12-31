@@ -102,6 +102,13 @@ Compare explicit Zig `@Vector` code with an optimized baseline that already
 reuses invariant calculations. Keep a general strided fallback and require
 the same bounds behavior and numerical tolerances on every path.
 
+For P.618, prefer batching the arithmetic in Zig while evaluating
+transcendental functions per lane with scalar builtins. The
+[SIMD comparison](benchmarks/p618-vectorization.md) met the many-path
+throughput goal without a new dependency. The tested portable C++ wrappers
+added build complexity and the fastest library tested depended on glibc.
+The production loop remains scalar pending the lane decision.
+
 For P.618 sweeps, prepare the path once per NumPy inner loop when all
 seven path inputs have zero stride. The attenuation at 0.01%, geometry
 and latitude adjustment are then constant. Validate each percentage
@@ -141,6 +148,12 @@ Users should be able to install a supported wheel without a native toolchain.
 
 Require Python 3.12 or later so all supported interpreters can use NumPy
 2.5 and share the same NumPy C API for both stable ABI targets.
+
+Compile the Zig library for the baseline CPU of each wheel target. A logical vector can
+span several registers. Wider vectors alone do not require specialized wheels. Reserve
+`-Dcpu=native` for local comparisons. Reconsider runtime dispatch or
+[wheel variants](benchmarks/p618-vectorization.md#why-ship-baseline-wheels) only if the
+benefit of specialization justifies the extra build and test matrix.
 
 Build one `cp312-abi3` wheel per platform for GIL-enabled CPython. Target
 the 3.12 limited API so cibuildwheel can reuse the same binary and test it
