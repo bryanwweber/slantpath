@@ -265,11 +265,12 @@ def test_dry_paths_skip_shared_terms() -> None:
 @pytest.mark.parametrize("fixed_frequency", [False, True])
 def test_odd_batch_and_fallback(percentage, fixed_frequency) -> None:
     # Exercise a contiguous prefix before a dry or masked lane, then a tail.
-    frequency = 20 if fixed_frequency else np.linspace(5, 50, 7)
-    elevation = np.array([5, 24, 25, 35, 40, 45, 85])
+    frequency = 20 if fixed_frequency else np.linspace(5, 50, 17)
+    elevation = np.linspace(5, 85, 17)
     with np.errstate(all="raise"):
         for rate in (30, 0, np.nan):
-            rain = np.array([10, 20, 30, rate, 50, 60, 70])
+            rain = np.linspace(10, 70, 17)
+            rain[9] = rate
             inputs = (frequency, elevation, 45, -25, 0.5, 5, rain, percentage)
             actual = sp.rain_attenuation(*inputs, bounds_error="nan")
             expected = [
@@ -282,7 +283,8 @@ def test_odd_batch_and_fallback(percentage, fixed_frequency) -> None:
 def test_odd_probability_sweep_and_fallback() -> None:
     with np.errstate(all="raise"):
         for middle in (0.1, 0.01, np.nan):
-            percentages = [0.001, 0.005, 0.05, middle, 0.5, 1, 5]
+            percentages = np.geomspace(0.001, 5, 17)
+            percentages[9] = middle
             actual = loss(time_percentage=percentages, bounds_error="nan")
             expected = [
                 loss(time_percentage=p, bounds_error="nan") for p in percentages
