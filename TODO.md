@@ -1,20 +1,22 @@
 # Slantpath implementation checklist
 
-The next [roadmap checkpoint](ROADMAP.md#2-provide-itu-r-data-at-runtime)
-is runtime data access for the P.839-4 freezing level map.
-Follow the [architecture](ARCHITECTURE.md) and use the
+The next
+[roadmap checkpoint](ROADMAP.md#3-derive-environmental-inputs-from-site-coordinates) is
+P.839-4 rain height from site coordinates. Follow the [architecture](ARCHITECTURE.md)
+and use the
 [README verification commands](README.md#python-development).
 
-## Runtime data before geographic interpolation
+## Geographic inputs
 
-- [ ] Package a runtime manifest of source URLs, archive members, and SHA-256
-  checksums for supported datasets. Check it against
-  [SOURCES.tsv](itu-r/SOURCES.tsv) and [SHA256SUMS](itu-r/SHA256SUMS).
-  Verify that both wheel and source installs can read it outside the checkout.
-- [ ] Design the [runtime data API](ARCHITECTURE.md#runtime-data) for
-  directory selection, first-use downloads, advance downloads, and offline
-  operation. Use P.839-4 to test checksum failures, cache reuse, and missing
-  files. Verify that a supplied rain height bypasses the map entirely.
+- [ ] Load the P.839-4 grid from the verified archive on first use through
+  `_ensure(P839)`. Test missing offline data and reuse of the loaded grid
+  across calls, including changes to the data directory.
+- [ ] Implement interpolation following P.1144-13 and the P.839-4 grid
+  conventions. Test grid points, interior locations, poles and longitude
+  wrapping. Validate scalar and broadcast rain heights.
+- [ ] Integrate the lookup with `rain_attenuation`. Keep explicit rain
+  height independent of map access and test that it bypasses downloads.
+- [ ] Follow with P.837-8 rainfall rates and P.1511-3 station heights.
 
 ## Deferred documentation
 
@@ -24,10 +26,11 @@ Follow the [architecture](ARCHITECTURE.md) and use the
 
 ### Validation results page
 
-- [ ] Generate a [validation page](ROADMAP.md#deferred-milestone-for-publishing-validation-results)
-  from the same cases used by the numerical tests. Distinguish the P.838-3
-  NumPy reference from the 64 P.618-14 ITU workbook cases. Identify the
-  workbook revision and its P.837-7 rainfall rates.
+- [ ] Generate a
+      [validation page](ROADMAP.md#deferred-milestone-for-publishing-validation-results)
+      from the same cases used by the numerical tests. Distinguish the P.838-3 NumPy
+      reference from the 64 P.618-14 ITU workbook cases. Identify the workbook revision
+      and its P.837-7 rainfall rates.
 - [ ] Report case counts, tolerances, and maximum absolute and relative
   errors. Show how zero reference values are handled and how to reproduce
   the results locally.

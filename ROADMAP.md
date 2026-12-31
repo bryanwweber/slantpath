@@ -42,11 +42,10 @@ CPU target. The [thread guide](TODO.md#deferred-documentation) is deferred.
 
 ### 2. Provide ITU-R data at runtime
 
-Design a [runtime data API](ARCHITECTURE.md#runtime-data) before adding map
-lookups. Support first-use downloads, advance downloads for offline use,
-and a configurable data directory. Ship a manifest with download URLs and
-SHA-256 checksums for each model’s supported revision. Start with the
-P.839-4 freezing level map.
+The [runtime data API](ARCHITECTURE.md#runtime-data) prepares the P.839-4
+freezing level map for offline use. The package includes a manifest with
+the source URL, archive members and SHA-256 checksum. Automatic downloads
+on first use will accompany the geographic lookups in milestone 3.
 
 ### 3. Derive environmental inputs from site coordinates
 
