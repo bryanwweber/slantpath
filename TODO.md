@@ -1,39 +1,9 @@
 # Slantpath implementation checklist
 
-The next [roadmap checkpoint](ROADMAP.md#1-predict-annual-rain-attenuation)
-is the performance evaluation of fixed-path annual rain attenuation.
+The next [roadmap checkpoint](ROADMAP.md#2-provide-itu-r-data-at-runtime)
+is runtime data access for the P.839-4 freezing level map.
 Follow the [architecture](ARCHITECTURE.md) and use the
 [README verification commands](README.md#python-development).
-
-## Rain model performance
-
-- [ ] Document when to use threads with Slantpath. Compare a single broadcast
-  call with splitting work across threads on GIL-enabled and free-threaded
-  Python. Include an example with shared read-only inputs and separate results.
-
-### Lower-priority follow-ups
-
-- [ ] Revisit whether a build-time SIMD lane option would improve on
-  [four lanes](benchmarks/p618-vectorization.md) for specific targets.
-  Compare throughput and stack use before adding a build setting.
-- [ ] Automate native stack comparisons on both architectures. The current
-  [memory comparison](benchmarks/p618.md#memory-per-call) includes a manual
-  x86-64 check of the P.618 entry point.
-- [ ] Revisit the small [ARM64 slowdowns](benchmarks/p618.md#local-x86-64-short-calls)
-  for scalar and 16-frequency calls across independent runners. Include
-  longer API timings with the shared type tuple.
-
-## Validation results page
-
-- [ ] Generate a [validation page](ROADMAP.md#2-publish-validation-results)
-  from the same cases used by the numerical tests. Distinguish the P.838-3
-  NumPy reference from the 64 P.618-14 ITU workbook cases. Identify the
-  workbook revision and its P.837-7 rainfall rates.
-- [ ] Report case counts, tolerances, and maximum absolute and relative
-  errors. Show how zero reference values are handled and how to reproduce
-  the results locally.
-- [ ] Link the page from the documentation navigation and verify that the
-  strict build reproduces the results from the installed package.
 
 ## Runtime data before geographic interpolation
 
@@ -45,6 +15,36 @@ Follow the [architecture](ARCHITECTURE.md) and use the
   directory selection, first-use downloads, advance downloads, and offline
   operation. Use P.839-4 to test checksum failures, cache reuse, and missing
   files. Verify that a supplied rain height bypasses the map entirely.
+
+## Deferred documentation
+
+- [ ] Document when to use threads with Slantpath. Compare a single broadcast
+  call with splitting work across threads on GIL-enabled and free-threaded
+  Python. Include an example with shared read-only inputs and separate results.
+
+### Validation results page
+
+- [ ] Generate a [validation page](ROADMAP.md#deferred-milestone-for-publishing-validation-results)
+  from the same cases used by the numerical tests. Distinguish the P.838-3
+  NumPy reference from the 64 P.618-14 ITU workbook cases. Identify the
+  workbook revision and its P.837-7 rainfall rates.
+- [ ] Report case counts, tolerances, and maximum absolute and relative
+  errors. Show how zero reference values are handled and how to reproduce
+  the results locally.
+- [ ] Link the page from the documentation navigation and verify that the
+  strict build reproduces the results from the installed package.
+
+## Lower-priority performance follow-ups
+
+- [ ] Revisit whether a build-time SIMD lane option would improve on
+  [four lanes](benchmarks/p618-vectorization.md) for specific targets.
+  Compare throughput and stack use before adding a build setting.
+- [ ] Automate native stack comparisons on both architectures. The current
+  [memory comparison](benchmarks/p618.md#memory-per-call) includes a manual
+  x86-64 check of the P.618 entry point.
+- [ ] Revisit the small [ARM64 slowdowns](benchmarks/p618.md#local-x86-64-short-calls)
+  for scalar and 16-frequency calls across independent runners. Include
+  longer API timings with the shared type tuple.
 
 ## Deferred work
 
