@@ -146,8 +146,10 @@ The timer covers calls to the compiled loop with preallocated inputs and
 outputs. A site grid calls the loop once per station. The four-percentage
 cases call it once per percentage across all paths. The Linux x86-64
 and ARM64 benchmark jobs run both measurements and publish their medians
-in the CI summaries. See the [baseline results](benchmarks/p618.md).
+in the CI summaries. See the [scalar performance results](benchmarks/p618.md).
 Shared runner timings are indicative and can vary.
+The [SIMD investigation](benchmarks/p618-vectorization.md) compares lane
+counts, CPU targets and math libraries, and explains the wheel trade-offs.
 
 Format TOML with `uv run tombi format` and Markdown with `uv run rumdl fmt .`.
 

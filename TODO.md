@@ -7,36 +7,15 @@ Follow the [architecture](ARCHITECTURE.md) and use the
 
 ## Rain model performance
 
-Evaluate SIMD after validating P.618 and before adding geographic inputs.
-For P.838 on Linux x86-64, a four-lane prototype reduced the time for
-100,000 fixed-geometry rates from 0.82 ms to 0.77 ms with no measurable
-gain for 16 rates. Use the full rain calculation to judge whether the
-additional code is worthwhile.
-
-- [ ] Inspect the optimized scalar loop on local x86-64 for compiler
-  auto-vectorization. Use the
-  [fixed-geometry results](benchmarks/p618.md#fixed-geometry-sweeps)
-  and many-path cases as baselines.
-- [ ] Compare an explicit Zig `@Vector` prototype with the scalar loop,
-  including fixed-path probability sweeps that already reuse attenuation
-  at 0.01%. Keep the fused strided fallback.
-- [ ] Check all paths against the same reference cases and bounds tests.
-  Cover contiguous and broadcast inputs, scalar tails, and the general
-  strided fallback.
-- [ ] Record hardware, build settings, timings, numerical errors, and the
-  adoption decision. Target at least 20% higher throughput than the best
-  baseline without explicit SIMD on representative large workloads, with
-  no meaningful regression for scalar calls or small batches.
-- [ ] Compare promising candidates against the [P.618 baselines](benchmarks/p618.md)
-  on x86-64 and ARM64. Run each pair on the same machine with identical
-  inputs and build settings. Compare public API and native Zig timings,
-  peak traced bytes, output size and native stack use.
 - [ ] Document when to use threads with Slantpath. Compare a single broadcast
   call with splitting work across threads on GIL-enabled and free-threaded
   Python. Include an example with shared read-only inputs and separate results.
 
 ### Lower-priority follow-ups
 
+- [ ] Revisit whether a build-time SIMD lane option would improve on
+  [four lanes](benchmarks/p618-vectorization.md) for specific targets.
+  Compare throughput and stack use before adding a build setting.
 - [ ] Automate native stack comparisons on both architectures. The current
   [memory comparison](benchmarks/p618.md#memory-per-call) includes a manual
   x86-64 check of the P.618 entry point.

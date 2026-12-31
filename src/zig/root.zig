@@ -62,11 +62,37 @@ export fn slantpath_p618(args: [*]const [*]u8, count: isize, strides: [*]const i
         // Keep zero loss on the scalar shortcut so the optimizer cannot hoist
         // log(0) above the loop and signal a NumPy floating-point error.
         if (fixed != null and fixed.?.base.attenuation_001 != 0) {
+            if (strides[7] == 8 and strides[8] == 8 and n - first >= p618.lanes) {
+                const log_a = @log(fixed.?.base.attenuation_001);
+                while (n - first >= p618.lanes) : (first += p618.lanes) {
+                    var percentages: p618.Batch = undefined;
+                    inline for (0..p618.lanes) |i| percentages[i] = element(args[7], 8, first + i).*;
+                    const batch = p618.sweepBatch(fixed.?, log_a, percentages) orelse break;
+                    inline for (0..p618.lanes) |i| element(args[8], 8, first + i).* = batch[i];
+                }
+            }
             for (first..n) |i| {
                 const result = fixed.?.predict(element(args[7], strides[7], i).*, &shared);
                 element(args[8], strides[8], i).* = if (result) |r| r.attenuation else std.math.nan(f64);
             }
             return;
+        }
+    }
+    // Each batch reads contiguous or broadcast inputs. At the first
+    // unsupported group, finish the row (including any tail) below.
+    if (n - first >= p618.lanes and shared.fixed_percentage and strides[8] == 8) batches: {
+        for (strides[0..7]) |stride| {
+            if (stride != 0 and stride != 8) break :batches;
+        }
+        const p = element(args[7], 0, 0).*;
+        // Extrapolation stays scalar. In particular, a subnormal p can
+        // signal underflow if the compiler hoists percentage math on dry rows.
+        if (!(p >= 0.001 and p <= 5)) break :batches;
+        while (n - first >= p618.lanes) : (first += p618.lanes) {
+            var paths: [p618.lanes]p618.Path = undefined;
+            inline for (0..p618.lanes) |i| paths[i] = pathAt(args, strides, first + i);
+            const batch = p618.pathBatch(paths, p, &shared) orelse break;
+            inline for (0..p618.lanes) |i| element(args[8], 8, first + i).* = batch[i];
         }
     }
     for (first..n) |i| {

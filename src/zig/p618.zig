@@ -3,6 +3,49 @@ const std = @import("std");
 const math = std.math;
 const Coefficients = @import("p838.zig").Coefficients;
 
+// Four paths balance throughput on dense rows with short batches and stack use.
+pub const lanes = 4;
+pub const Batch = @Vector(lanes, f64);
+const BatchCoefficients = @import("p838.zig").CoefficientsFor(Batch);
+const Scalar = Equations(f64);
+const Vector = Equations(Batch);
+
+/// Share the P.618 corrections and extrapolation across both loops.
+/// The caller handles the horizon, zero loss and percentage shortcuts.
+fn Equations(comptime T: type) type {
+    return struct {
+        inline fn constant(x: f64) T {
+            return if (T == f64) x else @splat(x);
+        }
+
+        fn reduction(horizontal: T, gamma: T, f: T) T {
+            const one = constant(1);
+            return one / (one + constant(0.78) * @sqrt(horizontal * gamma / f) -
+                constant(0.38) * (one - @exp(constant(-2) * horizontal)));
+        }
+
+        fn vertical(sin: T, theta: T, chi: T, length: T, gamma: T, f: T) T {
+            const one = constant(1);
+            return one / (one + @sqrt(sin) * (constant(31) * (one - @exp(-theta / (one + chi))) *
+                @sqrt(length * gamma) / (f * f) - constant(0.45)));
+        }
+
+        const Terms = struct { exponent: T, log_ratio: T };
+
+        fn percentage(p: T) Terms {
+            return .{
+                .exponent = constant(0.655) + constant(0.033) * @log(p),
+                .log_ratio = @log(p / constant(0.01)),
+            };
+        }
+
+        fn extrapolate(a: T, log_a: T, sin: T, beta: T, p: T, terms: Terms) T {
+            const exponent = terms.exponent - constant(0.045) * log_a - beta * (constant(1) - p) * sin;
+            return a * @exp(-exponent * terms.log_ratio);
+        }
+    };
+}
+
 pub const Path = struct {
     frequency: f64, // GHz
     elevation: f64, // degrees above the horizon
@@ -25,23 +68,33 @@ pub const Path = struct {
         return prepared.predict(p, shared);
     }
 
-    /// Steps 1–9 and the terms of Step 10 shared by all percentages.
-    // Inline so the native loop can discard workbook-only fields.
-    pub inline fn prepare(self: Path, shared: *SharedTerms) ?PreparedPath {
+    fn valid(self: Path) bool {
         const f = self.frequency;
-        if (!math.isFinite(f) or f <= 0) return null;
+        if (!math.isFinite(f) or f <= 0) return false;
         if (!(self.elevation >= 0 and self.elevation <= 90 and @abs(self.latitude) <= 90) or
             !math.isFinite(self.polarization) or !math.isFinite(self.station_height) or
             !math.isFinite(self.rain_height) or !math.isFinite(self.rainfall_rate_001) or
-            self.rainfall_rate_001 < 0) return null;
+            self.rainfall_rate_001 < 0) return false;
+        return true;
+    }
+
+    /// Steps 1–9 and the terms of Step 10 shared by all percentages.
+    // Inline so the native loop can discard workbook-only fields.
+    pub inline fn prepare(self: Path, shared: *SharedTerms) ?PreparedPath {
+        if (!self.valid()) return null;
+        const f = self.frequency;
 
         // Steps 2–4. Use an effective Earth radius of 8500 km below 5°.
         const height = self.rain_height - self.station_height;
         if (height <= 0 or self.rainfall_rate_001 == 0) return .{};
         const angle = shared.elevation(self.elevation);
         const sin = angle.sin;
+        // ARM64 can evaluate both sides of a conditional before selecting
+        // the result. Guard the divisor itself to keep NumPy's divide flag
+        // clear. Steps 2 and 7 both discard the flat length at the horizon.
+        const flat = height / (if (sin == 0) 1.0 else sin);
         const slant = if (self.elevation >= 5)
-            height / sin
+            flat
         else
             2 * height / (@sqrt(sin * sin + 2 * height / 8500) + sin);
         const horizontal = if (self.elevation == 90) 0 else slant * angle.cos;
@@ -50,16 +103,14 @@ pub const Path = struct {
         const tilt = shared.polarization(self.polarization);
         const law = shared.coefficients(f).powerLawFromCosines(angle.cos, tilt);
         const gamma = law.at(self.rainfall_rate_001);
-        const reduction = 1 / (1 + 0.78 * @sqrt(horizontal * gamma / f) -
-            0.38 * (1 - @exp(-2 * horizontal)));
+        const reduction = Scalar.reduction(horizontal, gamma, f);
 
         // Step 7. Comparing zeta with theta selects the shorter of the two
         // lengths. Cancel cos(theta) to avoid division by zero at zenith.
         const reduced = slant * reduction;
-        const length = if (sin == 0) reduced else @min(reduced, height / sin);
+        const length = if (sin == 0) reduced else @min(reduced, flat);
         const chi = @max(0, 36 - @abs(self.latitude));
-        const vertical = 1 / (1 + @sqrt(sin) * (31 * (1 - @exp(-self.elevation / (1 + chi))) *
-            @sqrt(length * gamma) / (f * f) - 0.45));
+        const vertical = Scalar.vertical(sin, self.elevation, chi, length, gamma, f);
 
         const effective = length * vertical;
         const a001 = gamma * effective;
@@ -97,7 +148,7 @@ pub const SharedTerms = struct {
 
     const Elevation = struct { sin: f64, cos: f64 };
 
-    const Terms = struct { exponent: f64, log_ratio: f64 };
+    const Terms = Scalar.Terms;
 
     fn coefficients(self: *SharedTerms, f: f64) Coefficients {
         if (self.fit) |fit| return fit;
@@ -123,7 +174,7 @@ pub const SharedTerms = struct {
 
     fn percentage(self: *SharedTerms, p: f64) Terms {
         if (self.terms) |terms| return terms;
-        const terms: Terms = .{ .exponent = 0.655 + 0.033 * @log(p), .log_ratio = @log(p / 0.01) };
+        const terms = Scalar.percentage(p);
         if (self.fixed_percentage) self.terms = terms;
         return terms;
     }
@@ -146,8 +197,7 @@ pub const PreparedPath = struct {
         result.beta = if (p >= 1) 0 else self.beta_below_one;
         result.attenuation = if (p == 0.01 or a001 == 0) a001 else blk: {
             const terms = shared.percentage(p);
-            const exponent = terms.exponent - 0.045 * @log(a001) - result.beta * (1 - p) * self.sin;
-            break :blk a001 * @exp(-exponent * terms.log_ratio);
+            break :blk Scalar.extrapolate(a001, @log(a001), self.sin, result.beta, p, terms);
         };
         return result;
     }
@@ -166,6 +216,72 @@ pub const Prediction = struct {
     beta: f64 = 0,
     attenuation: f64 = 0, // dB
 };
+
+const splat = Vector.constant;
+
+/// Step 10 for a fixed wet path. Validate the whole group before taking logs.
+pub fn sweepBatch(path: PreparedPath, log_a: f64, p: Batch) ?Batch {
+    inline for (0..lanes) |i| {
+        if (!validPercentage(p[i]) or p[i] == 0.01) return null;
+    }
+    const beta = @select(f64, p < splat(1), splat(path.beta_below_one), splat(0));
+    return Vector.extrapolate(
+        @splat(path.base.attenuation_001),
+        @splat(log_a),
+        @splat(path.sin),
+        beta,
+        p,
+        Vector.percentage(p),
+    );
+}
+
+/// Common percentage, independent paths. Return null before expensive
+/// math if any lane needs the scalar geometry, tilt reduction or dry shortcut.
+pub fn pathBatch(paths: [lanes]Path, p: f64, shared: *SharedTerms) ?Batch {
+    var f: Batch = undefined;
+    var theta: Batch = undefined;
+    var tau: Batch = undefined;
+    var rate: Batch = undefined;
+    var height: Batch = undefined;
+    var lat: Batch = undefined;
+    inline for (paths, 0..) |path, i| {
+        if (!path.valid() or path.elevation < 5 or path.elevation == 90 or
+            @abs(path.polarization) >= 180 or path.rain_height <= path.station_height or
+            path.rainfall_rate_001 == 0) return null;
+        f[i] = path.frequency;
+        theta[i] = path.elevation;
+        tau[i] = path.polarization;
+        lat[i] = path.latitude;
+        rate[i] = path.rainfall_rate_001;
+        height[i] = path.rain_height - path.station_height;
+    }
+    const rad = splat(math.pi / 180.0);
+    const sin = if (shared.fixed_elevation) splat(shared.elevation(theta[0]).sin) else @sin(theta * rad);
+    const cos = if (shared.fixed_elevation) splat(shared.elevation(theta[0]).cos) else @cos(theta * rad);
+    const tilt = if (shared.fixed_polarization) splat(shared.polarization(tau[0])) else @cos(splat(2) * (tau * rad));
+    const coeff = if (shared.fixed_frequency)
+        BatchCoefficients.broadcast(shared.coefficients(f[0]))
+    else
+        BatchCoefficients.fromPositiveFrequency(f);
+    const gamma = coeff.powerLawFromCosines(cos, tilt).atPositiveRate(rate);
+    const chi = @max(splat(0), splat(36) - @abs(lat));
+    const slant = height / sin;
+    const reduction = Vector.reduction(slant * cos, gamma, f);
+    const length = @min(slant * reduction, slant);
+    const vertical = Vector.vertical(sin, theta, chi, length, gamma, f);
+    const a = gamma * (length * vertical);
+    if (p == 0.01) return a;
+    if (!@reduce(.And, a > splat(0))) return null;
+
+    const b = splat(0.005) * chi;
+    const below_one = @select(f64, theta >= splat(25), b, b + splat(1.8) - splat(4.25) * sin);
+    const beta = if (p >= 1) splat(0) else @select(f64, chi == splat(0), splat(0), below_one);
+    const terms = shared.percentage(p);
+    return Vector.extrapolate(a, @log(a), sin, beta, splat(p), .{
+        .exponent = splat(terms.exponent),
+        .log_ratio = splat(terms.log_ratio),
+    });
+}
 
 const example: Path = .{
     .frequency = 20,

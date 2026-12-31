@@ -40,8 +40,15 @@ def test_fixed_paths() -> None:
     for index, path in enumerate(paths):
         sweep = rows[groups == index]
         assert len(sweep) == 4
-        actual = sp.rain_attenuation(*path.tolist(), sweep["time_percentage"])
+        percentages = sweep["time_percentage"]
+        actual = sp.rain_attenuation(*path.tolist(), percentages)
         np.testing.assert_allclose(actual, sweep["attenuation"], rtol=1e-12)
+
+        # A group containing 0.01% uses the scalar shortcut. Repeat the
+        # other three workbook cases to exercise a full contiguous group.
+        indices = np.resize(np.flatnonzero(percentages != 0.01), 4)
+        actual = sp.rain_attenuation(*path.tolist(), percentages[indices])
+        np.testing.assert_allclose(actual, sweep["attenuation"][indices], rtol=1e-12)
 
     # Reverse the broadcast direction, sharing a frequency and percentage
     # across eight different paths in each group.
@@ -49,4 +56,11 @@ def test_fixed_paths() -> None:
         group = rows[(rows["frequency"] == f) & (rows["time_percentage"] == p)]
         assert len(group) == 8
         actual = sp.rain_attenuation(f, *(group[k] for k in path_fields[1:]), p)
+        np.testing.assert_allclose(actual, group["attenuation"], rtol=1e-12)
+
+    # Structured field views have a record-sized stride. Copy the columns
+    # to exercise contiguous batches with one percentage and both frequencies.
+    for p in np.unique(rows["time_percentage"]):
+        group = rows[rows["time_percentage"] == p]
+        actual = sp.rain_attenuation(*(group[k].copy() for k in path_fields), p)
         np.testing.assert_allclose(actual, group["attenuation"], rtol=1e-12)

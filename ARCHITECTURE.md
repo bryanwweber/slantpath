@@ -98,9 +98,22 @@ numerical tolerances.
 Process arrays in compiled loops without expanding broadcast inputs into
 full copies. Fuse calculations to limit temporary arrays. Use measurements
 to guide SIMD optimization while preserving behavior across array layouts.
-Compare explicit Zig `@Vector` code with an optimized baseline that already
+Compare explicit Zig `@Vector` code with a scalar control that already
 reuses invariant calculations. Keep a general strided fallback and require
 the same bounds behavior and numerical tolerances on every path.
+
+Use four lanes for eligible P.618 batches and keep Zig's built-in math
+functions. The [lane comparison](benchmarks/p618-vectorization.md)
+found little difference between four and eight lanes at varying
+frequency. Four used less stack and handled shorter rows. The remaining
+fixed-frequency gain did not justify doubling the width. External math
+libraries added build complexity for limited apparent portable gain.
+
+Batch contiguous percentage sweeps or paths with contiguous or broadcast
+inputs and a shared percentage. Leave the first unsupported group and
+the rest of its row to the scalar loop. This preserves shortcuts for
+dry paths, masked values, low elevations and irregular strides without
+evaluating invalid lanes.
 
 For P.618 sweeps, prepare the path once per NumPy inner loop when all
 seven path inputs have zero stride. The attenuation at 0.01%, geometry
@@ -141,6 +154,12 @@ Users should be able to install a supported wheel without a native toolchain.
 
 Require Python 3.12 or later so all supported interpreters can use NumPy
 2.5 and share the same NumPy C API for both stable ABI targets.
+
+Compile the Zig library for the baseline CPU of each wheel target. A logical vector can
+span several registers. Wider vectors alone do not require specialized wheels. Reserve
+`-Dcpu=native` for local comparisons. Reconsider runtime dispatch or
+[wheel variants](benchmarks/p618-vectorization.md#why-ship-baseline-wheels) only if the
+benefit of specialization justifies the extra build and test matrix.
 
 Build one `cp312-abi3` wheel per platform for GIL-enabled CPython. Target
 the 3.12 limited API so cibuildwheel can reuse the same binary and test it

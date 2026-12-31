@@ -38,7 +38,7 @@ def test_concurrent_predictions() -> None:
                 -15,
                 0.5,
                 5,
-                rain,
+                30,
                 0.1,
             ),
             partial(sp.specific_attenuation, f, rain, angle, tilt),

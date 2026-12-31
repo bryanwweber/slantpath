@@ -35,14 +35,11 @@ frequency, angle and percentage terms across broadcast inputs. Fixed-path
 probability sweeps reuse the attenuation at 0.01%. The
 [many-path benchmarks](benchmarks/p618.md#angle-reuse-across-paths)
 cover one or four percentages per path. The
-[fixed-geometry comparison](benchmarks/p618.md#fixed-geometry-sweeps)
-keeps the existing scalar loop as the baseline for SIMD evaluation.
-Before adding map lookups, compare promising
-[rain model optimizations](TODO.md#rain-model-performance) with the baseline
-on x86-64 and ARM64. Compare [memory per call](benchmarks/p618.md#memory-per-call)
-alongside execution time. Measure the gains from reusing calculations across
-broadcast inputs and from explicit SIMD with Zig `@Vector`. Record the
-decision even if the scalar implementation remains the best choice.
+[four-lane Zig implementation](benchmarks/p618-vectorization.md)
+processes eligible paths and percentage sweeps in batches, with scalar
+fallback for unsupported inputs and tails. Wheels retain the `baseline`
+CPU target. The remaining [performance task](TODO.md#rain-model-performance)
+is to document when splitting work across threads is useful.
 
 ### 2. Publish validation results
 
