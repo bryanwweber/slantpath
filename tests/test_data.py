@@ -18,6 +18,8 @@ ARCHIVE = b"test archive"
 
 def test_manifest_matches_catalog() -> None:
     catalog = Path(__file__).resolve().parents[1] / "itu-r"
+    if not catalog.is_dir():
+        pytest.skip("The source distribution excludes the ITU-R reference collection")
     name = f"data/{P839.filename}"
     with (catalog / "SOURCES.tsv").open(encoding="utf-8") as sources:
         rows = csv.DictReader(sources, delimiter="\t")
