@@ -98,16 +98,22 @@ numerical tolerances.
 Process arrays in compiled loops without expanding broadcast inputs into
 full copies. Fuse calculations to limit temporary arrays. Use measurements
 to guide SIMD optimization while preserving behavior across array layouts.
-Compare explicit Zig `@Vector` code with an optimized baseline that already
+Compare explicit Zig `@Vector` code with a scalar control that already
 reuses invariant calculations. Keep a general strided fallback and require
 the same bounds behavior and numerical tolerances on every path.
 
-For P.618, prefer batching the arithmetic in Zig while evaluating
-transcendental functions per lane with scalar builtins. The
-[SIMD comparison](benchmarks/p618-vectorization.md) met the many-path
-throughput goal without a new dependency. The tested portable C++ wrappers
-added build complexity and the fastest library tested depended on glibc.
-The production loop remains scalar pending the lane decision.
+Use four lanes for eligible P.618 batches and keep Zig's built-in math
+functions. The [lane comparison](benchmarks/p618-vectorization.md)
+found little difference between four and eight lanes at varying
+frequency. Four used less stack and handled shorter rows. The remaining
+fixed-frequency gain did not justify doubling the width. External math
+libraries added build complexity for limited apparent portable gain.
+
+Batch contiguous percentage sweeps or paths with contiguous or broadcast
+inputs and a shared percentage. Leave the first unsupported group and
+the rest of its row to the scalar loop. This preserves shortcuts for
+dry paths, masked values, low elevations and irregular strides without
+evaluating invalid lanes.
 
 For P.618 sweeps, prepare the path once per NumPy inner loop when all
 seven path inputs have zero stride. The attenuation at 0.01%, geometry

@@ -7,27 +7,15 @@ Follow the [architecture](ARCHITECTURE.md) and use the
 
 ## Rain model performance
 
-Evaluate SIMD after validating P.618 and before adding geographic inputs.
-For P.838 on Linux x86-64, a four-lane prototype reduced the time for
-100,000 fixed-geometry rates from 0.82 ms to 0.77 ms with no measurable
-gain for 16 rates. Use the full rain calculation to judge whether the
-additional code is worthwhile.
-
-- [ ] Settle the production lane count from the
-  [pure Zig comparison](benchmarks/p618-vectorization.md#pure-zig-comparison).
-  Weigh fixed-frequency throughput against stack use and the minimum
-  batch size. Keep baseline wheels and scalar transcendental functions.
-- [ ] After the width decision, integrate the selected loop in a separate
-  change. Share P.838 constants with the scalar model, preserve lazy
-  broadcast reuse and scalar fallback, and remove the benchmark patch
-  once the implementation supersedes it. Verify the supported wheel
-  targets and free-threaded tests before shipping.
 - [ ] Document when to use threads with Slantpath. Compare a single broadcast
   call with splitting work across threads on GIL-enabled and free-threaded
   Python. Include an example with shared read-only inputs and separate results.
 
 ### Lower-priority follow-ups
 
+- [ ] Revisit whether a build-time SIMD lane option would improve on
+  [four lanes](benchmarks/p618-vectorization.md) for specific targets.
+  Compare throughput and stack use before adding a build setting.
 - [ ] Automate native stack comparisons on both architectures. The current
   [memory comparison](benchmarks/p618.md#memory-per-call) includes a manual
   x86-64 check of the P.618 entry point.

@@ -35,14 +35,11 @@ frequency, angle and percentage terms across broadcast inputs. Fixed-path
 probability sweeps reuse the attenuation at 0.01%. The
 [many-path benchmarks](benchmarks/p618.md#angle-reuse-across-paths)
 cover one or four percentages per path. The
-[fixed-geometry comparison](benchmarks/p618.md#fixed-geometry-sweeps)
-supports keeping the existing scalar loop. The
-[pure Zig SIMD comparison](benchmarks/p618-vectorization.md) met the
-many-path throughput goal with baseline CPU settings and scalar math
-functions. The remaining [lane decision](TODO.md#rain-model-performance)
-balances fixed-frequency speed, small batches and native stack use.
-Keep the current release loop until integration. Document when splitting
-work across threads is useful.
+[four-lane Zig implementation](benchmarks/p618-vectorization.md)
+processes eligible paths and percentage sweeps in batches, with scalar
+fallback for unsupported inputs and tails. Wheels retain the `baseline`
+CPU target. The remaining [performance task](TODO.md#rain-model-performance)
+is to document when splitting work across threads is useful.
 
 ### 2. Publish validation results
 

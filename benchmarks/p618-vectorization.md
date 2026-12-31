@@ -1,23 +1,24 @@
 # Choosing SIMD for P.618 rain attenuation
 
-**Keep baseline wheels and use Zig arithmetic with scalar math functions
-for the proposed SIMD loop.** The main workload is many independent paths
-at one or a few annual exceedance percentages. We want at least 20% more
-predictions per second on large batches without sacrificing small calls,
-numerical accuracy or straightforward installation.
+**Slantpath uses four lanes for eligible P.618 batches**, with Zig's
+built-in math functions and the `baseline` CPU target for wheels.
+The main workload is many independent paths at one or a few annual
+exceedance percentages. The goal was at least 20% more predictions per
+second on large batches while preserving accuracy and easy installation.
 
-**Eight lanes are the leading choice for dense fixed-frequency batches.**
-On baseline x86-64 they delivered 72% more API throughput than scalar
-at one percentage and 69% more at four. Four lanes are a credible
-alternative for shorter rows or tighter stack budgets. The two widths
-were within 1% on the varying-frequency workloads. The production
-width is still open. These measurements cover one x86-64 machine.
+Four lanes cleared that goal across all four many-path workloads on
+`codex-aurora`, the Linux x86-64 development machine used for this
+investigation. Four and eight lanes were within 1% at varying frequency.
+Eight lanes gained another 9% at fixed frequency, but four led the
+probability sweep, used less than half the stack space and could process
+shorter rows. We chose one fixed width to keep the build simple.
 
-The [prototype](p618-simd.patch) is a benchmark patch. The installed
-library still uses the [scalar loop](../src/zig/root.zig). That loop
-already shares invariant calculations, including a broadcast frequency's
-P.838 fit. The comparison measures the additional benefit of processing
-several predictions together.
+The tables report the [prototype measurements](#reproducing-the-lane-comparison).
+The [integrated loop](../src/zig/root.zig) shares the P.838 coefficient
+tables and P.618 correction equations between scalar and SIMD code.
+Throughout this report **scalar control** means the pre-SIMD loop with
+broadcast reuse. **`baseline`** refers only to Zig's CPU target. Each
+table row names the target followed by the scalar control or lane count.
 
 ## CPU target and lane count
 
@@ -37,11 +38,11 @@ optimization mode (`ReleaseFast`) stays the same in both builds.
 | x86-64 baseline | SSE2 | 2 | 4 |
 | Native Intel Core i5-1240P | AVX2, FMA | 4 | 2 |
 
-The local CPU lacks AVX-512. A target with AVX-512 could process eight
+The CPU on `codex-aurora` lacks AVX-512. A target with AVX-512 could process eight
 doubles in one instruction for some operations. Actual code generation
 depends on the operation and the compiler. Zig 0.16's
 `std.simd.suggestVectorLength(f64)` returned 2 for baseline x86-64 and
-ARM64, and 4 for the local native target. This compile-time heuristic
+ARM64, and 4 for `native` on `codex-aurora`. This compile-time heuristic
 provides a starting point. It cannot account for the cost of the entire
 model, the number of full groups in a row, or stack use.
 
@@ -50,7 +51,7 @@ model, the number of full groups in a row, or stack use.
 All widths use the same arithmetic across paths, including the Gaussian
 coefficient fits when frequency varies. Each lane calls the scalar Zig
 builtins for `exp`, `log`, `log10`, `sin` and `cos`. The system math
-library supplies these functions on this host. Broadcast terms remain
+library on `codex-aurora` supplies these functions. Broadcast terms remain
 shared. A fixed path with varying percentages only needs SIMD for the
 final extrapolation.
 
@@ -91,81 +92,61 @@ Zig loop uses preallocated buffers. For equal workloads, divide the
 control time by the candidate time to get the throughput ratio.
 
 - **Width.** Even two lanes cleared 20% on all four many-path layouts
-  against the baseline scalar loop. Going from four to eight lanes
+  against the scalar control at `-Dcpu=baseline`. Going from four to eight lanes
   added 9.1% at fixed frequency and 8.5% with four percentages. At
   varying frequency, the small differences were below run-to-run
   variation. One of the three baseline-8 runs took 15.00 ms for
   varying frequency, compared with 12.54 ms in each of the other two.
-- **Sweeps and small calls.** Four lanes led the baseline sweep by
-  2.4% over eight. Scalar Zig calls stayed at 0.173 µs across baseline
+- **Sweeps and small calls.** At `-Dcpu=baseline`, four lanes led the
+  sweep by 2.4% over eight. Scalar Zig calls stayed at 0.173 µs across baseline
   builds. The 16-link grid took 1.548 µs in Zig at four lanes versus
   1.461 µs for scalar. The API medians showed no corresponding slowdown.
-- **CPU target.** At eight lanes, native took 4.29 ms versus 4.24 ms
-  at fixed frequency and 12.46 ms versus 12.54 ms at varying frequency.
-  For all four many-path layouts at this width the API times changed
-  by less than 1.4%. Wider instructions alone gave little benefit here.
+- **CPU target.** With four lanes the API took 4.63 ms at fixed frequency
+  and 12.62 ms at varying frequency with `-Dcpu=baseline`. The same calls
+  took 4.73 ms and 12.68 ms with `-Dcpu=native`. At eight lanes, the
+  target change affected all four many-path API timings by less than
+  1.4%. Wider instructions alone gave little benefit here.
 
 ### Limits and memory
 
-The prototype handles contiguous or broadcast path inputs with one shared
-percentage in the recommendation range. It also handles contiguous
-percentage sweeps. Odd tails, irregular strides and unsupported groups
-use scalar code. One dry or masked lane, elevation below 5° or at zenith,
-or absolute tilt of at least 180° sends the rest of a path row through
-the scalar loop. The same applies to a sweep group containing exactly
-0.01%. The grid starts at 1° and mostly measures fallback overhead.
-Longer vectors can leave more work for this fallback.
+The [four-lane implementation](../src/zig/p618.zig) handles contiguous or broadcast path
+inputs with one shared percentage in the recommendation range. It also handles
+contiguous percentage sweeps. Incomplete groups, irregular strides and unsupported
+groups use scalar code. One dry or masked lane, elevation below 5° or at zenith, or
+absolute tilt of at least 180° sends the rest of a path row through the scalar loop. The
+same applies to a sweep group containing exactly 0.01%. The grid starts at 1° and mostly
+measures fallback overhead. Longer vectors can leave more work for this fallback.
 
 Median peak traced bytes matched across all builds for each of the 29
 layouts. For 100,000 fixed-frequency paths this was 800,608 bytes,
 including 800,000 output bytes. Native stack space is separate. Entry
 bytes show the stack reservation in the extension’s P.618 entry point,
-excluding alignment, saved registers and callees. The baseline 8-lane
-loop reserves 2,368 bytes compared with 1,120 at four lanes and 488
+excluding alignment, saved registers and callees. At `-Dcpu=baseline` the eight-lane
+prototype reserved 2,368 bytes compared with 1,120 at four lanes and 488
 for scalar. See the [memory methodology](p618.md#memory-per-call).
 
 ## Should we vectorize transcendental functions too?
 
-Varying frequency costs 20 exponentials per P.838 coefficient fit.
-With fixed frequency we pay that cost once per inner loop, so the
-potential benefit of a faster exponential depends on the layout.
-Zig accepts vector math builtins, but the compiler can lower them to
-scalar calls. An explicit vector math backend changes both the algorithms
-and the cost of calling them.
+Keep the built-in functions. The portable vector math libraries we
+tried showed too little benefit to justify the extra build complexity.
+The trials were exploratory and do not establish a speed ranking.
+The P.838 coefficient fit uses 20 exponentials per frequency. Reusing
+one fit across a row already removes most of that work at fixed frequency.
 
-The following earlier local trials used eight logical lanes. Values are
-API throughput relative to the scalar control **within each trial**.
-They indicate scale across separate sessions. The direct Highway
-comparison below controls for that distinction.
-
-| Math implementation | Fixed | Varying | Deployment cost |
-| --- | ---: | ---: | --- |
-| Zig scalar builtins | 1.71× | 1.39× | Existing toolchain and system math |
-| [Highway 1.4.0](https://github.com/google/highway/tree/1.4.0) | 1.56× | 1.25× | C++ wrapper and headers |
-| [xsimd 14.3.0](https://github.com/xtensor-stack/xsimd/tree/14.3.0) | 1.35× | 1.12× | C++ wrapper and headers |
-| [EVE](https://github.com/jfalcou/eve/tree/132a8d2f826857452470a168217c45f97d38101c) | 1.24× | 0.98× | C++20 wrapper and headers |
-| glibc libmvec, baseline | 2.24× | 2.32× | glibc-specific vector ABI |
-| glibc libmvec, native | 3.26× | 4.31× | Local CPU features and glibc-specific vector ABI |
-
-The final row also uses the baseline scalar control. The native libmvec
-trial changed **two variables**. Zig could emit wider instructions, and
-we switched from four two-double calls per group to two four-double calls.
-glibc can also dispatch internally. The difference cannot be attributed
-to the compiler flag alone. The pure Zig tables isolate that flag.
-
-In a direct baseline comparison, Zig took 4.26 ms at fixed frequency
-and 12.50 ms at varying frequency. Highway took 4.66 ms and 13.90 ms.
-This includes the cost of crossing the wrapper boundary. The three C++
-prototypes linked statically without adding a dynamic dependency on
-Linux. They still require a C++ toolchain, dependency maintenance,
-platform-specific ABI checks and validation of function ranges and
-floating-point exceptions. We only ran them on Linux x86-64.
-
-Apple Accelerate would require another platform-specific implementation.
-[SLEEF](https://github.com/shibatch/sleef) would add a separate native
-build. We did not benchmark either. Reconsider a math library if it can
-demonstrate a substantial gain over the pure Zig loop on supported
-platforms while retaining the same error handling and wheel portability.
+- The [Highway](https://github.com/google/highway),
+  [xsimd](https://github.com/xtensor-stack/xsimd) and
+  [EVE](https://github.com/jfalcou/eve) trials required C++ wrappers.
+  Shipping one would add a toolchain dependency and require validation
+  of the calling convention, accuracy and floating-point exceptions on
+  each platform.
+- glibc's `libmvec` looked promising on Linux. The library can select
+  implementations at runtime, and the native trial also changed its
+  vector calling convention. We cannot attribute that gain to Zig's CPU
+  flag alone. Supporting other systems would require another backend,
+  such as Accelerate on Apple platforms, and a fallback.
+- [SLEEF](https://github.com/shibatch/sleef) would add a native build.
+  We did not test SLEEF or Accelerate. Revisit external math only if a
+  portable option offers a repeatable gain over the integrated Zig loop.
 
 ## Why ship baseline wheels?
 
@@ -195,7 +176,8 @@ binaries. Keep native builds local.
 
 ## Reproducing the lane comparison
 
-Measurements used Linux x86-64, Intel Core i5-1240P, CPU 3, Zig 0.16.0,
+Measurements on `codex-aurora` used Linux x86-64, Intel Core i5-1240P,
+logical CPU 3, Zig 0.16.0,
 CPython 3.15.2 with the GIL and NumPy 2.5.5. Each result is the median
 of three runs of the standard five-round [API](p618.py) and [Zig](p618.zig)
 benchmarks. The second pass reversed the order. The third pass tested
@@ -203,27 +185,34 @@ benchmarks. The second pass reversed the order. The third pass tested
 All 29 layouts ran in each configuration. Timing noise is most important
 for small differences.
 
-All eight configurations passed the Zig tests and the Python suite
-(127 passed, one skip). Both benchmark programs matched their scalar
-samples exactly. A separate check of 1,202,308 outputs per build against
-the baseline scalar build also matched exactly. It included random paths,
-odd lengths, dry and masked lanes and fixed-path sweeps. These results
-apply to this machine and math library. The acceptance tolerance remains
-a relative error of 1e-12.
+All eight configurations passed the Zig tests and the Python suite (127 passed, one
+skip). Both benchmark programs matched their scalar samples exactly. A separate check of
+1,202,308 outputs per build against the scalar control built with `-Dcpu=baseline` also
+matched exactly. It included random paths, odd lengths, dry and masked lanes and
+fixed-path sweeps. These results apply to this machine and math library. The acceptance
+tolerance remains a relative error of 1e-12.
 
-From this report's revision on Linux, build in isolated copies. Choose
+To reproduce these historical measurements, use the
+[experiment revision](https://github.com/bryanwweber/slantpath/commit/154bc62624e184cbf76ee398ddeb3eb15c7cf06b895a5fd6b80da26736bae3ef)
+that contains both the scalar control and the experimental patch.
+The current tree already includes SIMD. Use the
+[README commands](../README.md#python-development) for current timings.
+For the original comparison, run the following from a Linux checkout
+containing the experiment commit (available via PR #14). Choose
 an available logical CPU. The temporary Meson edit ensures the Python
 extension and standalone benchmark use the same CPU target. Keep the
 native artifacts in the temporary directory.
 
 ```bash
+set -euo pipefail
+revision=154bc62624e184cbf76ee398ddeb3eb15c7cf06b895a5fd6b80da26736bae3ef
 out=$(mktemp -d)
 cpu=3
 for width in scalar 2 4 8; do
   for target in baseline native; do
     dir="$out/$target-$width"
     mkdir "$dir"
-    git archive HEAD | tar -x -C "$dir"
+    git archive "$revision" | tar -x -C "$dir"
     (
       cd "$dir" || exit 1
       if [ "$width" != scalar ]; then
